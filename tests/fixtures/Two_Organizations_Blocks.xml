@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Model.xsd"
+    identifier="model-two-org-blocks"
+    version="1.0">
+
+    <name xml:lang="en">Two organizations blocks</name>
+
+    <documentation xml:lang="en">The XSD allows more than one top-level organizations element, e.g. to file the same concepts by layer and by owner. All blocks are imported, in document order.</documentation>
+
+    <elements>
+        <element identifier="ba1" xsi:type="BusinessActor">
+            <name xml:lang="en">A Business Actor</name>
+        </element>
+        <element identifier="ac1" xsi:type="ApplicationComponent">
+            <name xml:lang="en">An Application Component</name>
+        </element>
+    </elements>
+
+    <organizations>
+        <item>
+            <label xml:lang="en">By layer</label>
+            <item identifierRef="ba1"/>
+            <item identifierRef="ac1"/>
+        </item>
+        <item>
+            <label xml:lang="en">Also by layer</label>
+        </item>
+    </organizations>
+
+    <organizations>
+        <item>
+            <label xml:lang="en">By owner</label>
+            <item identifierRef="ba1"/>
+        </item>
+    </organizations>
+</model>

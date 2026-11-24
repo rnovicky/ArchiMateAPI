@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Synthetic Test Model" id="synthetic-model" version="5.0.0">
+  <folder name="Strategy" id="id-e254789618d44bb58510270e56222801" type="strategy">
+    <folder name="Strategy and Motivation" id="id-237b1aa227284273ba2a58808becd712">
+      <element xsi:type="archimate:Capability" name="Order Handling" id="cap-ordering"/>
+    </folder>
+  </folder>
+  <folder name="Business" id="id-c3c9bd7645854ab0a253e6ac78a503d2" type="business">
+    <folder name="Junctions" id="id-f64ecde0b8f840cba152a317c5f0e69b"/>
+    <element xsi:type="archimate:BusinessActor" name="Customer" id="actor-customer"/>
+    <element xsi:type="archimate:BusinessRole" name="Sales Clerk" id="role-clerk"/>
+    <element xsi:type="archimate:BusinessProcess" name="Create Order" id="proc-order">
+      <property key="Owner" value="Sales"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="Účtování objednávky" id="proc-invoice">
+      <property key="Owner" value="Finance"/>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="Ship Order" id="proc-ship"/>
+    <element xsi:type="archimate:BusinessService" name="Ordering" id="svc-ordering"/>
+    <element xsi:type="archimate:BusinessObject" name="Order" id="obj-order"/>
+  </folder>
+  <folder name="Application" id="id-f5a8df7b6afb457ab8c432731eb85a49" type="application">
+    <folder name="ERP domain" id="id-aaf91d72c59a46a09f064caa5ad5a849">
+      <documentation>Everything that belongs to the ERP.</documentation>
+      <element xsi:type="archimate:ApplicationComponent" name="ERP" id="app-erp">
+        <documentation>System of record for orders and invoices.</documentation>
+        <property key="Owner" value="Finance"/>
+        <property key="Cost" value="1200"/>
+        <property key="Go-live" value="2021-03-01"/>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" name="ERP Billing" id="app-erp-billing">
+        <property key="Owner" value="Finance"/>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" name="ERP Stock" id="app-erp-stock"/>
+    </folder>
+    <element xsi:type="archimate:ApplicationComponent" name="Web Shop" id="app-shop">
+      <property key="Owner" value="Sales"/>
+      <property key="Cost" value="300"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="Kafka" id="app-kafka">
+      <documentation>Message broker. Carries order events from the shop to the ERP.</documentation>
+      <property key="Owner" value="finance"/>
+      <property key="Cost" value="90.5"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="Kafka Connect" id="app-kafka-connect"/>
+    <element xsi:type="archimate:ApplicationService" name="Order API" id="svc-order-api"/>
+    <element xsi:type="archimate:DataObject" name="Order Record" id="data-order"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Discount 50% Engine" id="app-discount"/>
+    <element xsi:type="archimate:ApplicationComponent" name="legacy_batch" id="app-legacy">
+      <property key="Cost" value="n/a"/>
+    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="Unused Component" id="app-orphan">
+      <documentation>Not used anywhere: no relationships, no view, no folder.</documentation>
+    </element>
+  </folder>
+  <folder name="Technology &amp; Physical" id="id-edbb4b7863a7412f8a3c971974e78f38" type="technology">
+    <folder name="Technology" id="id-4d0ac792613341f2a02c2a65be31e413">
+      <element xsi:type="archimate:Node" name="App Server" id="node-srv"/>
+      <element xsi:type="archimate:SystemSoftware" name="Database" id="sw-db"/>
+      <element xsi:type="archimate:Artifact" name="erp.jar" id="art-jar"/>
+      <element xsi:type="archimate:Facility" name="Data Centre" id="fac-dc"/>
+    </folder>
+  </folder>
+  <folder name="Motivation" id="id-37f0f94c94624b4685cad9b7c5d54be7" type="motivation">
+    <folder name="Strategy and Motivation" id="id-d656a360f9354958b223abb82e1ab841">
+      <element xsi:type="archimate:Goal" name="Fast Delivery" id="goal-fast"/>
+      <element xsi:type="archimate:Requirement" name="Traceable orders" id="req-trace"/>
+    </folder>
+  </folder>
+  <folder name="Implementation &amp; Migration" id="id-1adc7ade082a48a3aeea81c2bf537358" type="implementation_migration">
+    <element xsi:type="archimate:WorkPackage" name="Migrate ERP" id="wp-migrate"/>
+  </folder>
+  <folder name="Other" id="id-1e8a4b8dea444905ab7e060eb9b351c2" type="other">
+    <folder name="Junctions" id="id-8545e6ec4b354fbe9139e2b47d63ba1f">
+      <element xsi:type="archimate:Junction" id="junc-and"/>
+      <element xsi:type="archimate:Junction" id="junc-or" type="or"/>
+    </folder>
+    <element xsi:type="archimate:Grouping" name="Core Systems" id="grp-core"/>
+    <element xsi:type="archimate:Location" name="Praha – centrála" id="loc-prague"/>
+  </folder>
+  <folder name="Relations" id="id-116203f3229d4099bfd376a9dd94e222" type="relations">
+    <folder name="Flows" id="id-e00a13e0d98d49a0b6b0536a855cb5db">
+      <element xsi:type="archimate:FlowRelationship" name="order events" id="r-flow-shop-kafka" source="app-shop" target="app-kafka">
+        <property key="Owner" value="Integration"/>
+      </element>
+      <element xsi:type="archimate:FlowRelationship" name="order events" id="r-flow-kafka-erp" source="app-kafka" target="app-erp"/>
+      <element xsi:type="archimate:AssociationRelationship" name="traces" id="r-assoc-req-flow" source="req-trace" target="r-flow-shop-kafka"/>
+    </folder>
+    <element xsi:type="archimate:InfluenceRelationship" id="r-infl-goal-assoc" source="goal-fast" target="r-assoc-req-flow" strength="+"/>
+    <element xsi:type="archimate:CompositionRelationship" id="r-comp-erp-billing" source="app-erp" target="app-erp-billing"/>
+    <element xsi:type="archimate:AggregationRelationship" id="r-agg-erp-stock" source="app-erp" target="app-erp-stock"/>
+    <element xsi:type="archimate:RealizationRelationship" id="r-real-erp-api" source="app-erp" target="svc-order-api"/>
+    <element xsi:type="archimate:ServingRelationship" id="r-serv-api-shop" source="svc-order-api" target="app-shop"/>
+    <element xsi:type="archimate:SpecializationRelationship" id="r-spec-connect-kafka" source="app-kafka-connect" target="app-kafka"/>
+    <element xsi:type="archimate:AccessRelationship" id="r-access-erp-data" source="app-erp" target="data-order" accessType="3"/>
+    <element xsi:type="archimate:RealizationRelationship" id="r-real-data-obj" source="data-order" target="obj-order"/>
+    <element xsi:type="archimate:AssociationRelationship" name="nightly export" id="r-assoc-legacy-erp" source="app-legacy" target="app-erp" directed="true"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="r-assign-clerk-order" source="role-clerk" target="proc-order"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="r-trig-order-and" source="proc-order" target="junc-and"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="r-trig-and-invoice" source="junc-and" target="proc-invoice"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="r-trig-and-or" source="junc-and" target="junc-or"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="r-trig-or-ship" source="junc-or" target="proc-ship"/>
+    <element xsi:type="archimate:RealizationRelationship" id="r-real-order-svc" source="proc-order" target="svc-ordering"/>
+    <element xsi:type="archimate:ServingRelationship" id="r-serv-ordering-customer" source="svc-ordering" target="actor-customer"/>
+    <element xsi:type="archimate:AccessRelationship" id="r-access-order-obj" source="proc-order" target="obj-order"/>
+    <element xsi:type="archimate:ServingRelationship" id="r-serv-shop-order" source="app-shop" target="proc-order"/>
+    <element xsi:type="archimate:RealizationRelationship" id="r-real-order-cap" source="proc-order" target="cap-ordering"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="r-assign-srv-db" source="node-srv" target="sw-db"/>
+    <element xsi:type="archimate:ServingRelationship" id="r-serv-db-erp" source="sw-db" target="app-erp"/>
+    <element xsi:type="archimate:RealizationRelationship" id="r-real-jar-erp" source="art-jar" target="app-erp"/>
+    <element xsi:type="archimate:AggregationRelationship" id="r-agg-dc-srv" source="fac-dc" target="node-srv"/>
+    <element xsi:type="archimate:AssociationRelationship" id="r-assoc-loc-dc" source="loc-prague" target="fac-dc"/>
+    <element xsi:type="archimate:AggregationRelationship" id="r-agg-grp-erp" source="grp-core" target="app-erp"/>
+    <element xsi:type="archimate:AggregationRelationship" id="r-agg-grp-kafka" source="grp-core" target="app-kafka"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="r-infl-req-goal" source="req-trace" target="goal-fast" strength="++"/>
+    <element xsi:type="archimate:AssociationRelationship" id="r-assoc-wp-erp" source="wp-migrate" target="app-erp"/>
+  </folder>
+  <folder name="Views" id="id-000871a1d09d4379a76171977289ea5b" type="diagrams">
+    <folder name="Overviews" id="id-09dd2ce741e74b208e23d7306bcd3cf3">
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Overview" id="v-overview" viewpoint="layered">
+        <child xsi:type="archimate:DiagramObject" id="n-ov-shop" targetConnections="c-ov-line" font="1|Arial|10.0|1|WINDOWS|1|0|0|0|0|700|0|0|0|1|0|0|0|0|Arial" fontColor="#000000" lineColor="#2d2d2d" fillColor="#b5ffff" alpha="204" textPosition="1" archimateElement="app-shop">
+          <bounds x="20" y="20" width="120" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c-ov-shop-kafka" targetConnections="c-ov-req-flow" source="n-ov-shop" target="n-ov-kafka" archimateRelationship="r-flow-shop-kafka">
+            <bendpoint startX="80" startY="-17" endX="-120" endY="-17"/>
+            <bendpoint startX="120" startY="-17" endX="-80" endY="-17"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n-ov-kafka" targetConnections="c-ov-shop-kafka c-ov-spec" textPosition="1" archimateElement="app-kafka">
+          <bounds x="220" y="20" width="120" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c-ov-kafka-erp" font="1|Arial|10.0|1|WINDOWS|1|0|0|0|0|700|0|0|0|1|0|0|0|0|Arial" fontColor="#000000" lineWidth="2" lineColor="#2d2d2d" source="n-ov-kafka" target="n-ov-erp" archimateRelationship="r-flow-kafka-erp"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n-ov-erp" targetConnections="c-ov-kafka-erp" textPosition="1" archimateElement="app-erp">
+          <bounds x="420" y="20" width="300" height="160"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-7de67e94d3f445918b1133c2eb716f80" source="n-ov-erp" target="n-ov-billing" archimateRelationship="r-comp-erp-billing"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-fd679a47a5d041129f49abe00224682e" source="n-ov-erp" target="n-ov-stock" archimateRelationship="r-agg-erp-stock"/>
+          <child xsi:type="archimate:DiagramObject" id="n-ov-billing" targetConnections="id-7de67e94d3f445918b1133c2eb716f80" textPosition="1" archimateElement="app-erp-billing">
+            <bounds x="20" y="60" width="120" height="55"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-ov-stock" targetConnections="id-fd679a47a5d041129f49abe00224682e" textPosition="1" archimateElement="app-erp-stock">
+            <bounds x="160" y="60" width="120" height="55"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n-ov-req" textPosition="1" archimateElement="req-trace">
+          <bounds x="220" y="160" width="120" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c-ov-req-flow" targetConnections="c-ov-goal-assoc" source="n-ov-req" target="c-ov-shop-kafka" archimateRelationship="r-assoc-req-flow"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n-ov-goal" textPosition="1" archimateElement="goal-fast">
+          <bounds x="20" y="160" width="120" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c-ov-goal-assoc" source="n-ov-goal" target="c-ov-req-flow" archimateRelationship="r-infl-goal-assoc"/>
+        </child>
+        <child xsi:type="archimate:Group" id="n-ov-zone" name="Integration zone" textAlignment="1">
+          <bounds x="200" y="260" width="200" height="120"/>
+          <child xsi:type="archimate:DiagramObject" id="n-ov-connect" textPosition="1" archimateElement="app-kafka-connect">
+            <bounds x="40" y="40" width="120" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-ov-spec" source="n-ov-connect" target="n-ov-kafka" archimateRelationship="r-spec-connect-kafka"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramModelReference" id="n-ov-link" model="v-order">
+          <bounds x="20" y="280" width="150" height="30"/>
+          <sourceConnection id="c-ov-bent" source="n-ov-link" target="n-ov-note">
+            <bendpoint startY="105" endX="-420" endY="185"/>
+            <bendpoint startX="420" startY="105" endY="185"/>
+          </sourceConnection>
+          <sourceConnection id="c-ov-line" source="n-ov-link" target="n-ov-shop"/>
+        </child>
+        <child xsi:type="archimate:Note" id="n-ov-note" targetConnections="c-ov-bent" textAlignment="1">
+          <bounds x="440" y="200" width="150" height="30"/>
+          <content>System of record</content>
+        </child>
+        <child xsi:type="archimate:Note" id="n-ov-relnote" textAlignment="1">
+          <bounds x="300" y="90" width="100" height="30"/>
+          <content>Asynchronous</content>
+        </child>
+        <documentation>Shop, broker and ERP, with the requirement that traces the order flow.</documentation>
+        <property key="Owner" value="Architecture team"/>
+      </element>
+    </folder>
+    <folder name="Details" id="id-e4b9eebd005241e49840cdd037e05abf">
+      <folder name="Process" id="id-15e2c423633b4ddfaf91f6a7408e7e28">
+        <element xsi:type="archimate:ArchimateDiagramModel" name="Order Process" id="v-order" viewpoint="business_process_cooperation">
+          <child xsi:type="archimate:DiagramObject" id="n-or-clerk" textPosition="1" archimateElement="role-clerk">
+            <bounds x="20" y="20" width="120" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-or-assign" source="n-or-clerk" target="n-or-order" archimateRelationship="r-assign-clerk-order"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-order" targetConnections="c-or-assign c-or-serv" textPosition="1" archimateElement="proc-order">
+            <bounds x="20" y="120" width="120" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-or-trig1" source="n-or-order" target="n-or-and" archimateRelationship="r-trig-order-and"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-or-access" source="n-or-order" target="n-or-obj" archimateRelationship="r-access-order-obj"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-and" targetConnections="c-or-trig1" textPosition="1" archimateElement="junc-and">
+            <bounds x="200" y="138" width="15" height="15"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-or-trig2" source="n-or-and" target="n-or-invoice" archimateRelationship="r-trig-and-invoice"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-or-trig3" source="n-or-and" target="n-or-or" archimateRelationship="r-trig-and-or"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-invoice" targetConnections="c-or-trig2" textPosition="1" archimateElement="proc-invoice">
+            <bounds x="280" y="60" width="120" height="55"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-or" targetConnections="c-or-trig3" textPosition="1" archimateElement="junc-or">
+            <bounds x="280" y="200" width="15" height="15"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-or-trig4" source="n-or-or" target="n-or-ship" archimateRelationship="r-trig-or-ship"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-ship" targetConnections="c-or-trig4" textPosition="1" archimateElement="proc-ship">
+            <bounds x="360" y="180" width="120" height="55"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-shop" textPosition="1" archimateElement="app-shop">
+            <bounds x="20" y="240" width="120" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-or-serv" source="n-or-shop" target="n-or-order" archimateRelationship="r-serv-shop-order"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-shop2" textPosition="1" archimateElement="app-shop">
+            <bounds x="360" y="300" width="120" height="55"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n-or-obj" targetConnections="c-or-access" textPosition="1" archimateElement="obj-order">
+            <bounds x="180" y="240" width="120" height="55"/>
+          </child>
+          <child xsi:type="archimate:DiagramModelReference" id="n-or-back" model="v-overview">
+            <bounds x="520" y="20" width="150" height="30"/>
+          </child>
+          <property key="Owner" value="Sales"/>
+        </element>
+      </folder>
+    </folder>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Technology" id="v-tech">
+      <child xsi:type="archimate:DiagramObject" id="n-te-dc" textPosition="1" archimateElement="fac-dc">
+        <bounds x="20" y="20" width="320" height="240"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-c8f1826f0db049ecb8c1254c28528ea3" source="n-te-dc" target="n-te-srv" archimateRelationship="r-agg-dc-srv"/>
+        <child xsi:type="archimate:DiagramObject" id="n-te-srv" targetConnections="id-c8f1826f0db049ecb8c1254c28528ea3" textPosition="1" archimateElement="node-srv">
+          <bounds x="20" y="40" width="280" height="180"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-f7f4377e62b940b09ec44300e6dc8a51" source="n-te-srv" target="n-te-db" archimateRelationship="r-assign-srv-db"/>
+          <child xsi:type="archimate:DiagramObject" id="n-te-db" targetConnections="id-f7f4377e62b940b09ec44300e6dc8a51" textPosition="1" archimateElement="sw-db">
+            <bounds x="20" y="60" width="120" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c-te-serv" source="n-te-db" target="n-te-erp" archimateRelationship="r-serv-db-erp"/>
+          </child>
+        </child>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n-te-jar" textPosition="1" archimateElement="art-jar">
+        <bounds x="400" y="180" width="120" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-te-real" source="n-te-jar" target="n-te-erp" archimateRelationship="r-real-jar-erp"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n-te-erp" targetConnections="c-te-serv c-te-real" textPosition="1" archimateElement="app-erp">
+        <bounds x="400" y="40" width="120" height="55"/>
+      </child>
+      <documentation>Where the ERP runs.</documentation>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Empty View" id="v-empty"/>
+  </folder>
+  <property key="Owner" value="Architecture team"/>
+  <purpose>Invented model for the automated tests. Generated by build_synthetic_model.py.</purpose>
+</archimate:model>

@@ -1,0 +1,14 @@
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+sqlalchemy>=2.0.30
+alembic>=1.13.0
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+lxml>=5.2.0
+PyMySQL>=1.1.0
+# BL-55 (3.18.0): MariaDB's C driver, about 40 % faster under load (DB_URL mysql+mysqldb://…). On Windows it
+# comes as a wheel; elsewhere it needs the MariaDB client library and a compiler, so it is installed there
+# by hand (pip install mysqlclient), and PyMySQL (mysql+pymysql://…) works without it.
+mysqlclient>=2.2.0; sys_platform == "win32"
+python-multipart>=0.0.9
+python-dotenv>=1.0.0

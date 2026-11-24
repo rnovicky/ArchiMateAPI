@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Model.xsd"
+    identifier="model-rel-to-rel"
+    version="1.0">
+
+    <name xml:lang="en">Relationship-to-Relationship Model</name>
+
+    <documentation xml:lang="en">Exercises a relationship whose source is another relationship, not an element — a valid combination per the XSD (source/target are plain xs:IDREF) that the DB schema must preserve on import/export.</documentation>
+
+    <elements>
+        <element identifier="app1" xsi:type="ApplicationComponent">
+            <name xml:lang="en">Billing Component</name>
+        </element>
+        <element identifier="app2" xsi:type="ApplicationComponent">
+            <name xml:lang="en">Invoicing Component</name>
+        </element>
+        <element identifier="req1" xsi:type="Requirement">
+            <name xml:lang="en">Must trace billing-invoicing dependency</name>
+        </element>
+    </elements>
+
+    <relationships>
+        <!-- Deliberately declared before the relationship it references, to
+             exercise order-independent resolution on import. -->
+        <relationship identifier="derived-rel" source="base-rel" target="req1" xsi:type="Association">
+            <name xml:lang="en">Traced by requirement</name>
+        </relationship>
+        <relationship identifier="base-rel" source="app1" target="app2" xsi:type="Serving">
+            <name xml:lang="en">Billing serves Invoicing</name>
+        </relationship>
+    </relationships>
+</model>
