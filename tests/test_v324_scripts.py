@@ -315,6 +315,17 @@ def test_a_name_of_several_elements(synthetic):
     assert recipes(check(s, 'script "x"\ndiagram "D"\n  impact of Node "ERP"\n')) == {"D": "d=im~node-erp~i~5&n=0"}
 
 
+def test_rerun_with_require_if_match(synthetic, monkeypatch):
+    """Updates and deletes go with the model's revision, which an API with REQUIRE_IF_MATCH asks for."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "require_if_match", True)
+    s = synthetic
+    run(s, SCRIPT)
+    changed = SCRIPT.replace("depth 1", "depth 2").replace('= "Finance"', '= "Finance" and name != "Kafka"')
+    body = run(s, changed, deleteObsolete=True)
+    assert body["counts"]["changed"] == 2 and body["obsolete"][0]["deleted"] is True
+
+
 def test_a_renamed_template_replaces_its_recipes(synthetic):
     s = synthetic
     run(s, SCRIPT)
