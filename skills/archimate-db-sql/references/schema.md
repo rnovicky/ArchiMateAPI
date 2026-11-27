@@ -1,4 +1,4 @@
-# Schema reference (Alembic revision 0012)
+# Schema reference (Alembic revision 0013)
 
 Every table and every column of the API's database, with what it means for a
 query. `tests/test_sql_skill.py` compares the `### table` sections and their
@@ -110,6 +110,8 @@ Contents: [Conventions](#conventions) · [Model content](#model-content) ·
 | `created_at` | A created view: when |
 | `content_revision` | A created view: counts changes of its content |
 | `recipe` | A created view that is a *recipe* (3.22.0): the parameters of an ArchiMate Browser link to a generated diagram (`d=…&f=…`), instead of nodes and connections; NULL for every other view. Recipes have no rows in `nodes` and `connections` |
+| `script` | A recipe made by a *recipe script* (3.24.0): the script's name; NULL for every other view |
+| `script_key` | Which diagram of its script the recipe is: the diagram's name template, and for `for each` a unit separator (`CHAR(31)`) and the element's link token (its escaped xmi_identifier) |
 
 ### `nodes`
 

@@ -17,6 +17,7 @@ views.
 from __future__ import annotations
 
 import uuid
+from typing import Callable, Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
@@ -467,8 +468,12 @@ _RUN = {
 }
 
 
-def apply(db: Session, model: ArchimateModel, request: ChangesRequest) -> dict:
-    """Apply the operations and commit, or change nothing and raise for the first that fails."""
+def apply(db: Session, model: ArchimateModel, request: ChangesRequest,
+          before_commit: Optional[Callable[[Session, list[dict]], None]] = None) -> dict:
+    """
+    Apply the operations and commit, or change nothing and raise for the first that fails. `before_commit`
+    (3.24.0, recipe scripts) is called with the results once every operation is done, in the same transaction.
+    """
     if request.expected_revision is not None and model.revision != request.expected_revision:
         raise HTTPException(status.HTTP_412_PRECONDITION_FAILED,
                             f"The model is at revision {model.revision}, not {request.expected_revision}: "
@@ -496,6 +501,9 @@ def apply(db: Session, model: ArchimateModel, request: ChangesRequest) -> dict:
                 exc.detail = f"Operation {index} ({op.op}): {exc.detail}"
                 raise
             results.append({"index": index, "op": op.op, **result})
+        if before_commit is not None:
+            before_commit(db, results)
+            db.flush()
         bump_revision(db, model.id)
         db.commit()
     except Exception:

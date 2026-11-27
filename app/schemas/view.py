@@ -36,6 +36,8 @@ class ViewRead(Versioned):
     # A created view: how often its content was saved, so that its version changes with it
     content_revision: int | None = None
     recipe: str | None = Field(None, description="3.22.0: a recipe: the parameters of an ArchiMate Browser link to a generated diagram (d= and f=, p=, n=, lo=, m=; without model= and the selection), stored instead of a drawing. See CREATED_VIEWS.md, Recipes")
+    script: str | None = Field(None, description="3.24.0: a recipe made by a recipe script: the script's name (RECIPE_SCRIPTS.md)")
+    script_key: str | None = Field(None, description="3.24.0: which diagram of its script the recipe is: the name template, and for `for each` a unit separator (U+001F) and the element's link token")
     # ORM attribute: property_values -> JSON field: properties.
     properties: list[PropertyValueRead] = Field(default=[], validation_alias="property_values")
 

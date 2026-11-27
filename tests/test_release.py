@@ -66,7 +66,7 @@ def test_openapi_describes_v2_only():
         assert path.startswith("/api/v2/") or path == "/health", (method, path)
         assert "deprecated" not in operation, (method, path)
         counted += path.startswith("/api/v2/")
-    assert counted == 116  # 3.15.0: PUT …/views/{id}/content; 3.17.0: GET /events; 3.20.0: GET /models/link-files
+    assert counted == 118  # 3.15.0: PUT …/views/{id}/content; 3.17.0: GET /events; 3.20.0: GET /models/link-files; 3.24.0: recipe scripts
 
 
 def test_every_operation_with_an_example_keeps_it():

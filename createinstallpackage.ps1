@@ -5,7 +5,7 @@
 .DESCRIPTION
     Copies only the files needed to install and run the application (source,
     Alembic migrations, vendored XSDs/docs, OpenAPI spec, requirements,
-    launcher, deploy.ps1, README.md, CHANGELOG.md and ACCESS_RIGHTS.md) into a new
+    launcher, deploy.ps1, README.md, CHANGELOG.md, ACCESS_RIGHTS.md and RECIPE_SCRIPTS.md) into a new
     "ArchiMateAPI_<timestamp>" folder, leaving out dev-only material
     (tests/, requirements-dev.txt, the generator scripts of docs/, the
     working documents IMPROVEMENTS.md, API_IMPROVEMENTS*.md and PLAN.md,
@@ -52,7 +52,7 @@ $PackagePath = Join-Path $OutputDir $PackageName
 # Files/folders that make up a runnable install — everything else (tests,
 # dev-only requirements, working documents such as IMPROVEMENTS.md, PLAN.md
 # and API_IMPROVEMENTS*.md, caches, secrets, git metadata) is left behind.
-# Of the documents, only README.md, CHANGELOG.md and ACCESS_RIGHTS.md go in.
+# Of the documents, only README.md, CHANGELOG.md, ACCESS_RIGHTS.md and RECIPE_SCRIPTS.md go in.
 $IncludeDirs = @("app", "alembic", "xsd", "docs", "skills")
 $IncludeFiles = @(
     "alembic.ini",
@@ -64,6 +64,7 @@ $IncludeFiles = @(
     "README.md",
     "CHANGELOG.md",
     "ACCESS_RIGHTS.md",
+    "RECIPE_SCRIPTS.md",
     "LICENSE"
 )
 # Left out of the included folders: the scripts that regenerate docs/ (they

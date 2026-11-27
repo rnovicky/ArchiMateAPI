@@ -62,6 +62,10 @@ class View(Base):
     content_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # 3.22.0: a created view that is a recipe: the Browser link of a generated diagram, without a drawing
     recipe: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # 3.24.0: a recipe made by a recipe script: the script's name, and which of its diagrams (the name template, and
+    # the element's token for 'for each'); running the script again updates it
+    script: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    script_key: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # ------------------------------------------------------------------ relationships
     model: Mapped["ArchimateModel"] = relationship("ArchimateModel", back_populates="views")

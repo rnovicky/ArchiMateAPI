@@ -208,6 +208,7 @@ more views, each holding its own tree of `<node>`s and list of `<connection>`s.
 | `created_by`, `created_at` | VARCHAR(255), DATETIME | A created view: who made it and when; nullable |
 | `content_revision` | INT | A created view: how often its content was saved; nullable |
 | `recipe` | TEXT | A created view that is a recipe (3.22.0, migration 0012): the parameters of an ArchiMate Browser link to a generated diagram, held instead of nodes and connections; NULL for every other view. Not in the XMI (an export leaves recipes out) |
+| `script`, `script_key` | VARCHAR(255), TEXT | A recipe made by a recipe script (3.24.0, migration 0013): the script's name, and which of its diagrams it is (the name template, and for `for each` a unit separator and the element's link token); running the script again finds its recipes by them. NULL for every other view. Not in the XMI |
 
 Unique constraint: `(model_id, xmi_identifier)`.
 

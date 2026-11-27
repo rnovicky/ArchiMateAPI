@@ -1,0 +1,219 @@
+# Recipe scripts
+
+*ArchiMate API 3.24.0.*
+
+A **recipe** is a stored diagram that is drawn afresh whenever it is opened:
+a created view that holds the link of an ArchiMate Browser diagram instead of
+a drawing ([CREATED_VIEWS.md](CREATED_VIEWS.md), *Recipes*). A **recipe
+script** makes many recipes at once, in a few readable lines. For example:
+
+```
+script "Service reviews"
+
+defaults
+  layout readable
+  hide Junction
+
+for each BusinessService where @Status = "XY"
+  diagram "Service: {name}"
+    neighbourhood depth 1
+      incoming all
+      outgoing Serving, Realization
+    colour by @Lifecycle
+
+diagram "ERP landscape"
+  neighbourhood of "ERP Core" depth 2
+  nesting on
+```
+
+This script makes one diagram for each business service whose Status is XY:
+the service, every element related to it by an incoming relationship, and the
+elements it serves or realizes. It also makes one more diagram around ERP Core.
+
+* **Check** (`POST /api/v2/models/{id}/recipe-scripts/check`) is a dry run.
+  It lists every problem with its line, and the recipes the script would make,
+  each *new*, *changed* or *unchanged*. Nothing is changed.
+* **Run** (`…/recipe-scripts/run`) makes the new recipes and updates the
+  changed ones, in one transaction. A script with an error changes nothing.
+* **Running it again** updates the recipes it made before rather than making
+  them twice, so a script can be kept and run whenever the model changes. A
+  service that no longer matches leaves its recipe **obsolete**. Obsolete
+  recipes are listed, and deleted only when the run asks (`deleteObsolete`).
+
+## The shape of a script
+
+* One statement per line. What belongs to a statement is indented under it,
+  with spaces, the same amount for every line at one level.
+* `#` followed by a space starts a comment, as does a line beginning with `#`.
+  `#id-…` (no space) names an element by its identifier.
+* Keywords are English and their case does not matter: `For Each` is
+  `for each`. Element and relationship types are written as in Archi
+  (`BusinessService`, `Serving`), in any case. `Junction` stands for both
+  `AndJunction` and `OrJunction`.
+* Names, values and texts go in quotes: `"ERP Core"`, `"XY"`. Single quotes
+  work too; `\"` is a quote inside a quoted text.
+
+A script has, at the top level:
+
+| Statement | |
+| --- | --- |
+| `script "Name"` | **Required**, once. The name ties the recipes to the script, so that a later run finds them. Two scripts with different names keep to their own recipes |
+| `defaults` | Optional, once, before the first diagram. The options indented under it apply to every diagram |
+| `diagram "Name"` | One diagram. Under it: what it shows (exactly one line) and its options |
+| `for each <selection>` | One diagram for each element the selection matches. Under it: one or more `diagram` blocks |
+
+## What a diagram shows
+
+Exactly one of these lines under `diagram`:
+
+| Line | Draws | Notes |
+| --- | --- | --- |
+| `neighbourhood [of <elements>] [depth 0–3] [incoming \| outgoing \| both]` | The elements within *depth* steps, and the relationships among them | Depth 1 and both directions by default; depth 0 draws only the elements and what connects them |
+| `neighbourhood …` with lines `incoming all \| <types>` and `outgoing all \| <types>` under it | Only the relationship types listed are followed in that direction, at every step; only the directions listed are followed | Every relationship among the elements reached is drawn. Needs the Browser 2.33.0 |
+| `impact [of <elements>] [depth 1–10] [via <types>]` | What a change of them affects | Depth 5 and the Browser's default relationship types by default |
+| `dependencies [of <elements>] [depth 1–10] [via <types>]` | What they depend on | As `impact` |
+| `elements <elements>` | These elements and the relationships among them | |
+| `paths [from <element>] to <element>` | The shortest paths between two elements | |
+| `all <ElementType>` | Every element of a type | |
+| `layer <layer>` | Every element of a layer: `strategy`, `business`, `application`, `technology`, `physical`, `motivation`, `implementation`, `other` | |
+| `folder "<path>"` | The elements filed in a folder and below it | The path from the top, `/` between folders: `"Application/ERP domain"`; or `#identifier` |
+| `relationships <RelationshipType>` | The ends of every relationship of a type | |
+| `whole model` | Every element | |
+
+**Inside `for each`** a diagram is about the current element: `neighbourhood`,
+`impact`, `dependencies` and `paths` without `of`/`from` start from it, and
+`it` names it in a list (`elements it, "Customer DB"`). Outside `for each`,
+`of` and `from` are required.
+
+**Elements** are named by:
+
+* `"ERP Core"`: by name. A name that several elements share is refused, and
+  the error lists them.
+* `ApplicationComponent "ERP Core"`: by type and name, to tell them apart.
+* `#id-4f2a…`: by the identifier in the model file.
+* `it`: the current element of `for each`.
+* `all <selection>`, alone: every element the selection matches, in one
+  diagram. `neighbourhood of all BusinessService where @Status = "XY"` draws one
+  diagram around all of them. The list is the one when the script ran; run it
+  again to bring it up to date.
+
+Several are separated by commas: `of "ERP", "CRM"`.
+
+## Selections
+
+```
+for each <what> [in folder "<path>"] [in layer <layer>] [where <condition>] [max <n>]
+```
+
+* **What:** `element` (any type), or one or more types: `BusinessService`,
+  `BusinessService, ApplicationService`, `Junction`.
+* **Conditions:**
+
+  | Condition | Is true for an element |
+  | --- | --- |
+  | `@Owner` | that has the property (any value) |
+  | `not @Owner` | that does not have it |
+  | `@Owner = "Sales"` | with that value |
+  | `@Owner != "Sales"` | without that value; elements without the property count |
+  | `@Owner contains "Sal"` | whose value contains the text |
+  | `name = "…"`, `name != "…"`, `name contains "…"` | by its name |
+  | `type = Node`, `type != Node` | by its type |
+  | `in folder "<path>"`, `in layer <layer>` | filed in the folder (or below), of the layer |
+
+  Comparisons ignore case. A property with several values (languages)
+  matches if any value does. Conditions combine with `and`, `or`, `not` and
+  brackets: `where (@Owner = "Sales" or @Owner = "Marketing") and not @Retired`.
+  Property names must exist in the model; a misspelt one is an error that
+  suggests the right one.
+* **The limit:** a `for each` that matches more than **50** elements is an
+  error, so that a mistaken condition does not make hundreds of recipes. Write
+  `max 300` at its end when that is what you want (at most 1000). A script makes
+  at most 1000 recipes.
+* The elements are taken in the order of their names.
+
+## Options
+
+Under `diagram`, or under `defaults` for every diagram. The defaults come
+first, then the diagram's own options, in their order. A later option of the
+same kind replaces an earlier one; `hide` adds to what is hidden.
+
+| Option | Example | |
+| --- | --- | --- |
+| `hide <items>` | `hide Junction, Location, Association, layer motivation` | Element types, relationship types and layers left out of the diagram |
+| `hide <RelType\|any> from <Type\|any\|relationship> to <Type\|any\|relationship>` | `hide Flow from Node to Node` | A rule: relationships of a type between elements of these types |
+| `show only <items>` | `show only ApplicationComponent, ApplicationService, Serving` | Only these element types (and/or relationship types) |
+| `viewpoint "<name>"` | `viewpoint "Application Cooperation"` | The Browser's viewpoint filters |
+| `only where <condition on one property>` | `only where @Status = "Live"` | The Browser's property filter: `@P`, `not @P`, `= "…"`, `!= "…"`, `contains "…"` |
+| `label @Property` | `label @Owner` | The property's value shown in each box |
+| `colour by @Property` (`color by`) | `colour by @Lifecycle` | Boxes coloured by the property's value |
+| `language <code>` | `language cs` | The language of names and values, where the model has several |
+| `nesting off \| on \| on with assignment \| groupings \| groupings with assignment` | `nesting on` | Composition and Aggregation (and Assignment) drawn as boxes in boxes; `groupings`: only Groupings contain others. Off by default |
+| `layout compact \| balanced \| readable` | `layout readable` | The Browser's layout presets; balanced by default |
+| `lines orthogonal \| polyline \| splines` | `lines splines` | |
+| `bundle on \| off` | `bundle off` | Lines bundled at busy elements |
+| `spacing 0.4–2.5`, `effort 1–50` | `spacing 1.2` | Fine-tuning the layout |
+| `documentation "…"` | `documentation "Made for the {@Owner} review"` | The recipe's documentation (a diagram only) |
+
+## Names and templates
+
+The name of a diagram, and its documentation, may hold placeholders, which
+`for each` fills for each element:
+
+| Placeholder | |
+| --- | --- |
+| `{name}` | The element's name (its type in brackets when it has none) |
+| `{type}` | Its type, in words: *Business Service* |
+| `{@Owner}`, `{@'Go live'}` | A property's value (values joined by commas). Empty when the element has none, with a warning. A name with spaces goes in single quotes, since the whole name is in double quotes |
+| `{@Owner or 'n/a'}`, `{@Owner or n/a}` | The text after `or` when the element has no value |
+| `{{`, `}}` | A brace |
+
+The check warns when two recipes would get the same name, or a new one the
+name of a view the script did not make.
+
+## Running a script again
+
+Each recipe a script makes remembers the script's name and which of its
+diagrams it is: the name template as written, and for `for each` the element.
+The API answers them as `script` and `scriptKey` of the view. A later run of a
+script with the same name compares:
+
+* **unchanged**: the same name, documentation and recipe;
+* **changed**: a different name (the element was renamed), documentation or
+  recipe (an option changed). It is updated in place, so links to it keep
+  working;
+* **new**: a diagram, or an element, that the last run did not have;
+* **obsolete**: made by the last run and not by this one, because the element
+  no longer matches, was deleted, or the name template was rewritten. It is
+  kept unless the run says `deleteObsolete`.
+
+Changing the name template therefore replaces the recipes (new ones and
+obsolete ones) rather than renaming them. A recipe renamed or changed by hand
+is set back by the next run.
+
+## Errors
+
+The check reports every problem it finds, each with its line (and column where
+it helps), and suggests the nearest right word:
+
+```
+line 2: Unknown element type BusinesService (did you mean BusinessService?).
+line 4: Unknown line neighbourhod in a diagram (did you mean neighbourhood?); …
+line 6: The model has no element "Kafkaa" (did you mean Kafka?).
+line 6: "ERP" matches 2 elements: ApplicationComponent "ERP" (app-erp), Node "ERP" (node-erp). Write the type
+        before the name (ApplicationComponent "…") or the identifier (#…).
+line 9: 'for each' matches 214 elements, more than 50; write 'max 214' at its end if that is right.
+```
+
+`…/run` with such a script answers 422, code `SCRIPT_ERRORS`, with the same
+report in `details`.
+
+## The recipes it writes
+
+Each diagram becomes the parameters of a Browser link, as the Browser itself
+writes them (`d=`, `f=`, `p=`, `lo=`, `n=`; see the Browser's README, *Basket
+and shareable diagram links*). Elements are named by their identifiers, so the
+recipes survive a replace of the model. For example:
+
+```
+d=nb~1~id-svc-12~b~~Serving.Realization&f=xe:AndJunction.OrJunction&lo=s1.6_t20_la_pa_ro_h1&n=0
+```

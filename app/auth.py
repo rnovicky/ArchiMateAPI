@@ -88,6 +88,7 @@ _ROLE_OVERRIDES: dict[tuple[str, str], Role] = {
     ("POST", "/models/{model_id}/resolve"): Role.reader,
     ("POST", "/models/{model_id}/graph/matrix"): Role.reader,       # HLP-11 (3.6.0)
     ("POST", "/models/{model_id}/graph/hierarchy"): Role.reader,    # HLP-12 (3.6.0)
+    ("POST", "/models/{model_id}/recipe-scripts/check"): Role.reader,  # 3.24.0: a dry run
     # Linked models (BL-42): which files the server reads is the admin's to decide.
     ("POST", "/models/linked"): Role.admin,
     ("PUT", "/models/{model_id}/link"): Role.admin,
@@ -253,7 +254,7 @@ async def authorize(request: Request, principal: Principal = Depends(authenticat
         if path.startswith(_VIEWS_PATH):
             await run_in_threadpool(_guard_view, request.method, path, request.path_params["model_id"],
                                     request.path_params.get("view_id"))
-        elif path != _CHANGES_PATH:  # the changes service judges each operation (BL-56)
+        elif path not in (_CHANGES_PATH, _RECIPE_RUN_PATH):  # the changes service judges each operation (BL-56)
             await run_in_threadpool(_refuse_if_linked, request.method, request.scope["route"].path,
                                     request.path_params["model_id"])
     return principal
@@ -266,6 +267,8 @@ async def authorize(request: Request, principal: Principal = Depends(authenticat
 _VIEWS_PATH = "/models/{model_id}/views"
 _VIEW_ITSELF = "/models/{model_id}/views/{view_id}"
 _CHANGES_PATH = "/models/{model_id}/changes"
+# 3.24.0: running a recipe script changes only created views, which a linked model allows; the changes service judges
+_RECIPE_RUN_PATH = "/models/{model_id}/recipe-scripts/run"
 
 
 def _guard_view(method: str, path: str, model_id: str, view_id: str | None) -> None:

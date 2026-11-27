@@ -21,6 +21,7 @@ docs:
 | [`xmi_oas.json`](xmi_oas.json) | OpenAPI 3.1 specification for this API — **served live** at `/openapi.json`, and therefore also powers `/docs` and `/redoc` (see OpenAPI Specification section below) |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed in each release |
 | [`ACCESS_RIGHTS.md`](ACCESS_RIGHTS.md) | Keys, the key file, roles and what each may do, in the API, the Browser and the MCP server: a guide with recipes |
+| [`RECIPE_SCRIPTS.md`](RECIPE_SCRIPTS.md) | Recipe scripts: the language that makes the recipes of many diagrams at once (3.24.0) |
 
 The working documents of the project are in its source folder only, not in
 the [install package](#creating-an-install-package):
@@ -312,6 +313,7 @@ alembic current             # show the currently-applied revision
 | `0007` | `models.xmi_identifier` is no longer unique, only indexed: models may share it (BL-45, see [Models that share an identifier](#models-that-share-an-identifier)). The downgrade refuses while they do |
 | `0011` | `views.origin` (`source`, `created`), `based_on`, `lost`, `created_by`, `created_at`, `content_revision`: [created views](#created-views) (BL-56, 3.15.0). Every view there is becomes a source view |
 | `0012` | `views.recipe`: a created view that is a recipe, the parameters of a Browser link to a generated diagram instead of a drawing ([created views](#created-views), 3.22.0) |
+| `0013` | `views.script`, `views.script_key`: a recipe made by a recipe script, and which of its diagrams it is ([recipe scripts](#recipe-scripts), 3.24.0) |
 
 **Upgrading an existing database to `0004`:**
 
@@ -611,6 +613,8 @@ or a script. The design, with its decisions, is
   model and the selection. `PUT …/views/{id}` changes it; content written to
   it answers `409`. The export leaves recipes out. See
   [CREATED_VIEWS.md](CREATED_VIEWS.md), *Recipes*.
+* **Recipe scripts** (3.24.0) make many recipes at once; see
+  [Recipe scripts](#recipe-scripts).
 
 ```json
 POST /api/v2/models/7/views
@@ -620,6 +624,33 @@ POST /api/v2/models/7/views
                { "ref": "erp", "elementId": 884, "x": 260, "y": 40, "w": 120, "h": 55 } ],
     "connections": [ { "relationshipId": 812, "sourceRef": "crm", "targetRef": "erp" } ] } }
 ```
+
+### Recipe scripts
+
+A recipe script (3.24.0, migration 0013) makes the recipes of many diagrams at
+once, e.g. one for each business service with a property, in a few readable
+lines. The language is described in [RECIPE_SCRIPTS.md](RECIPE_SCRIPTS.md).
+
+```
+script "Service reviews"
+for each BusinessService where @Status = "XY"
+  diagram "Service: {name}"
+    neighbourhood depth 1
+      incoming all
+      outgoing Serving, Realization
+    layout readable
+```
+
+| Endpoint | Does |
+| --- | --- |
+| `POST …/recipe-scripts/check` | A dry run (role reader): every problem with its line and a suggestion, and the recipes the script would make, each `new`, `changed` or `unchanged` compared with the last run of the script, and the `obsolete` ones that run made |
+| `POST …/recipe-scripts/run` | Makes the new recipes and updates the changed ones in one transaction (role editor); `deleteObsolete: true` also deletes the obsolete ones. A script with errors changes nothing (422, code `SCRIPT_ERRORS`, the report in `details`) |
+
+The recipes a script makes carry `script` (its name) and `scriptKey` (which of
+its diagrams), by which a later run finds and updates them. Recipes are created
+views, so a model linked to a file allows them too. Each recipe is written as
+the Browser writes its links (`app/services/recipe_script/links.py` follows
+the Browser's encoders).
 
 ### Where something is shown
 

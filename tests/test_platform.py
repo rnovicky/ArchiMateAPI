@@ -75,7 +75,7 @@ def test_every_operation_is_under_v2():
         # change events (3.17.0)
         ("GET", "/events"),
     } < found
-    assert len(found) == 116  # 3.15.0: PUT …/views/{id}/content; 3.17.0: GET /events; 3.20.0: GET /models/link-files
+    assert len(found) == 118  # 3.15.0: PUT …/views/{id}/content; 3.17.0: GET /events; 3.20.0: GET /models/link-files; 3.24.0: recipe scripts
 
 
 def test_v2_answers(client, model):

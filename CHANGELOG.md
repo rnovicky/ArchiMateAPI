@@ -17,6 +17,28 @@ For the ArchiMate Browser 2.33.0.
     neither are the `filtered` counts.
   * `incomingTypes` with `direction: "out"`, or `outgoingTypes` with
     `direction: "in"`, is refused with 422.
+* **Recipe scripts:** a small language that makes the recipes of many
+  diagrams at once, e.g. *a diagram for each business service with Status XY,
+  with every incoming relationship and outgoing Serving and Realization*. It
+  is described in [RECIPE_SCRIPTS.md](RECIPE_SCRIPTS.md), which is new in the
+  install package.
+  * `POST …/recipe-scripts/check` is a dry run (role reader). It reports every
+    problem with its line and a suggestion ("did you mean BusinessService?"),
+    and the recipes the script would make: new, changed or unchanged, and the
+    obsolete ones an earlier run made.
+  * `POST …/recipe-scripts/run` makes and updates them in one transaction
+    (role editor). `deleteObsolete` also deletes the obsolete ones. A script
+    with errors changes nothing: 422, code `SCRIPT_ERRORS`, the report in
+    `details`.
+  * Running a script again updates its own recipes instead of making them
+    twice: views have `script` and `scriptKey` (migration 0013), which a
+    replace of the model keeps.
+  * A `for each` stops at 50 elements unless it says `max`; a script makes at
+    most 1000 recipes.
+* **The changes service** takes a hook called before the commit
+  (`changes.apply(…, before_commit=…)`), which the scripts use to tag the
+  views they make in the same transaction.
+* **The SQL skill** describes revision 0013.
 
 ## 3.23.1 (2026-11-27)
 

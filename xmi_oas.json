@@ -27,6 +27,7 @@
     { "name": "Metadata", "description": "Model-level <metadata> (e.g. Dublin Core) management" },
     { "name": "Views", "description": "Diagram (view) management: nodes, connections, and bendpoints" },
     { "name": "Changes", "description": "Several changes to a model in one request and one transaction, all or nothing (3.10.0)" },
+    { "name": "Recipe scripts", "description": "Scripts that make the recipes of many diagrams at once, e.g. one for each business service with a property (3.24.0, RECIPE_SCRIPTS.md)" },
     { "name": "Search", "description": "Search across elements, relationships and views" },
     {
       "name": "Graph",
@@ -5465,6 +5466,56 @@
       }
     },
 
+    "/api/v2/models/{modelId}/recipe-scripts/check": {
+      "post": {
+        "tags": ["Recipe scripts"],
+        "summary": "Check a recipe script: what running it would make (a dry run)",
+        "description": "3.24.0. Reads the script, resolves what it names in the model and expands every `for each`, without changing anything. The answer lists every problem with its line (`errors`; `ok` is false when there is one), what deserves a look (`warnings`), and the recipes the script makes, each `new`, `changed` (with `changes`: name, documentation, recipe) or `unchanged` compared with the recipes an earlier run of the same script made, and those that run made and the script no longer makes (`obsolete`). An answer with errors is still 200. Needs the role reader. The language: RECIPE_SCRIPTS.md.",
+        "operationId": "checkRecipeScript",
+        "parameters": [{ "$ref": "#/components/parameters/modelId" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipeScriptCheck" },
+              "example": {"script": "script \"Service reviews\"\nfor each BusinessService where @Status = \"XY\"\n  diagram \"Service: {name}\"\n    neighbourhood depth 1\n      incoming all\n      outgoing Serving, Realization\n    layout readable\n"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What running the script would make, or its errors",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecipeScriptReport" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationError" }
+        }
+      }
+    },
+    "/api/v2/models/{modelId}/recipe-scripts/run": {
+      "post": {
+        "tags": ["Recipe scripts"],
+        "summary": "Run a recipe script: make and update its recipes in one transaction",
+        "description": "3.24.0. Checks the script as `…/check` does, then makes the new recipes, updates the changed ones and, with `deleteObsolete`, deletes the obsolete ones, in one transaction through the changes service (the record of changes and the events say so). The recipes it makes carry `script` and `scriptKey`, by which the next run finds them. A script with errors changes nothing and answers 422 with code SCRIPT_ERRORS and the report in `details`. Allowed on a model linked to a file too (recipes are created views). Needs the role editor.",
+        "operationId": "runRecipeScript",
+        "parameters": [{ "$ref": "#/components/parameters/modelId" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecipeScriptRun" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Done: the report with the views' ids, the model's revision, and `changed` (false when there was nothing to do)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecipeScriptReport" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "description": "The script has errors (code SCRIPT_ERRORS, the report in `details`), the request is not valid, or it needs more than 1000 changes; nothing was changed" }
+        }
+      }
+    },
     "/api/v2/models/{modelId}/changes": {
       "post": {
         "tags": ["Changes"],
@@ -7915,7 +7966,9 @@
             "type": ["integer", "null"],
             "description": "A created view: how often its content was saved; part of its version"
           },
-          "recipe": { "type": ["string", "null"], "description": "3.22.0: a recipe, a created view that holds the parameters of an ArchiMate Browser link to a generated diagram (d= and f=, p=, n=, lo=, m=; without model= and the selection) instead of a drawing; null for other views. See CREATED_VIEWS.md, Recipes" }
+          "recipe": { "type": ["string", "null"], "description": "3.22.0: a recipe, a created view that holds the parameters of an ArchiMate Browser link to a generated diagram (d= and f=, p=, n=, lo=, m=; without model= and the selection) instead of a drawing; null for other views. See CREATED_VIEWS.md, Recipes" },
+          "script": { "type": ["string", "null"], "description": "3.24.0: a recipe made by a recipe script: the script's name (RECIPE_SCRIPTS.md); null for other views" },
+          "scriptKey": { "type": ["string", "null"], "description": "3.24.0: which diagram of its script the recipe is: the name template, and for `for each` a unit separator (U+001F) and the element's link token" }
         }
       },
 
@@ -8982,6 +9035,72 @@
         }
       },
 
+      "RecipeScriptCheck": {
+        "type": "object",
+        "required": ["script"],
+        "properties": {
+          "script": { "type": "string", "maxLength": 100000, "description": "The text of the script (RECIPE_SCRIPTS.md)" }
+        }
+      },
+      "RecipeScriptRun": {
+        "type": "object",
+        "required": ["script"],
+        "properties": {
+          "script": { "type": "string", "maxLength": 100000, "description": "The text of the script (RECIPE_SCRIPTS.md)" },
+          "deleteObsolete": { "type": "boolean", "default": false, "description": "Also delete the recipes an earlier run made that the script no longer makes" }
+        }
+      },
+      "RecipeScriptProblem": {
+        "type": "object",
+        "required": ["line", "message"],
+        "properties": {
+          "line": { "type": "integer", "description": "1-based line of the script" },
+          "column": { "type": "integer", "description": "1-based column, where known" },
+          "message": { "type": "string" }
+        }
+      },
+      "RecipeScriptReport": {
+        "type": "object",
+        "properties": {
+          "script": { "type": ["string", "null"], "description": "The script's name" },
+          "ok": { "type": "boolean", "description": "False when the script has errors; it then makes nothing" },
+          "errors": { "type": "array", "items": { "$ref": "#/components/schemas/RecipeScriptProblem" } },
+          "warnings": { "type": "array", "items": { "$ref": "#/components/schemas/RecipeScriptProblem" } },
+          "counts": {
+            "type": "object",
+            "properties": { "new": { "type": "integer" }, "changed": { "type": "integer" }, "unchanged": { "type": "integer" }, "obsolete": { "type": "integer" } }
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string", "description": "Which diagram of the script: the name template, and for `for each` U+001F and the element's link token" },
+                "name": { "type": "string" },
+                "documentation": { "type": ["string", "null"] },
+                "recipe": { "type": "string", "description": "The parameters of the Browser link (d=…&f=…&p=…&lo=…&n=…)" },
+                "line": { "type": "integer", "description": "The line of its `diagram`" },
+                "element": { "type": "object", "description": "For `for each`: the element it was made for (id, xmiIdentifier, type, name)" },
+                "status": { "type": "string", "enum": ["new", "changed", "unchanged"] },
+                "changes": { "type": "array", "items": { "type": "string", "enum": ["name", "documentation", "recipe"] } },
+                "viewId": { "type": ["integer", "null"], "description": "The recipe's view; for a new one only after a run" }
+              }
+            }
+          },
+          "obsolete": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "viewId": { "type": "integer" }, "name": { "type": "string" }, "key": { "type": "string" },
+                "deleted": { "type": "boolean", "description": "A run with deleteObsolete: it was deleted" }
+              }
+            }
+          },
+          "revision": { "type": "integer", "description": "A run: the model's revision after it" },
+          "changed": { "type": "boolean", "description": "A run: whether it changed anything" }
+        }
+      },
       "ChangesRequest": {
         "type": "object",
         "required": ["operations"],

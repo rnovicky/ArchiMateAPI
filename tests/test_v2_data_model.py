@@ -727,7 +727,7 @@ def test_every_handler_that_changes_content_counts():
         if all(required_role(method, route.path) == Role.reader for method in route.methods):
             continue
         source = inspect.getsource(route.endpoint)
-        helpers = re.findall(r"\b(_create_prop|_update_prop|changes\.apply)\(", source)
+        helpers = re.findall(r"\b(_create_prop|_update_prop|changes\.apply|scripts\.run)\(", source)  # scripts.run: changes.apply
         if "bump_revision(" not in source and not helpers:
             missing.append(f"{sorted(route.methods)} {route.path}")
     assert missing == []
