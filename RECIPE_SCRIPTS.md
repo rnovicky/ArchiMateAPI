@@ -40,6 +40,21 @@ elements it serves or realizes. It also makes one more diagram around ERP Core.
   service that no longer matches leaves its recipe **obsolete**. Obsolete
   recipes are listed, and deleted only when the run asks (`deleteObsolete`).
 
+## Where to write and run them
+
+* **In the ArchiMate Browser** (2.33.0): *Recipe script…* in the model's
+  menu opens an editor with line numbers. *Check* lists the errors (a click
+  selects the line) or the recipes, each with *Show*; *Create / update* runs
+  the script. The script is kept in the browser, per model.
+* **With Claude** through the ArchiMate MCP server (1.15.0):
+  `check_recipe_script` and, with writing on, `run_recipe_script`. Ask for
+  the diagrams in your own words ("a diagram for each business service with
+  Status XY, with…"); Claude writes the script, checks it, shows what it
+  would make and runs it when you agree.
+* **Through the API** from any program: the two endpoints above (role reader
+  for the check, editor for the run). The script can be kept in a file and
+  run whenever the model changes.
+
 ## The shape of a script
 
 * One statement per line. What belongs to a statement is indented under it,

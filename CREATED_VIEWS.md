@@ -211,11 +211,19 @@ drawn view stays as it was saved.
   no place for a recipe. The snapshot (offline copies) and the SQLite copy
   hold it.
 * **The Browser (2.30.0)** saves the generated diagram shown as a recipe
-  (*Save as recipe…*), lists recipes in the tree under *Recipes*, draws one
+  (*Save as recipe…*), lists recipes in the tree under *Views* (📜, since
+  2.31.0; at first under *Recipes*), draws one
   when it is opened, and saves a changed diagram back into the recipe it came
   from. **The MCP server (1.13.0)** lists them with their recipe, and
   `get_view` says that a recipe has no drawing and gives the link that draws
   it; `diagram_image` draws it.
+* **Recipe scripts (3.24.0)** make many recipes at once: `POST
+  …/recipe-scripts/check` and `…/run`, the language in
+  [RECIPE_SCRIPTS.md](RECIPE_SCRIPTS.md). The recipes a script makes carry
+  `views.script` and `views.script_key` (migration 0013), by which its next
+  run finds and updates them; otherwise they are recipes like any other. The
+  Browser (2.33.0) has *Recipe script…* in the model's menu; the MCP server
+  (1.15.0) has `check_recipe_script` and `run_recipe_script`.
 
 ## The Browser (BR-25)
 

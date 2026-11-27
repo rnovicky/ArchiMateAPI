@@ -421,6 +421,7 @@ part of a model, these endpoints:
 | `GET /models/{id}/elements/{id}/views`, `GET /models/{id}/relationships/{id}/views` | The views that show an element or a relationship; see [Where something is shown](#where-something-is-shown) |
 | `GET /models/{id}/views/{id}/links`, `GET /models/{id}/view-links` | Drill-down links between views; see [Links between views](#links-between-views) |
 | `POST /models/{id}/graph/neighbourhood`, `…/subgraph`, `…/impact`, `…/expansion-counts`, `GET …/graph/paths` | See [Graph helpers](#graph-helpers) |
+| `POST /models/{id}/recipe-scripts/check`, `…/run` | Recipe scripts: what a script would make (a dry run, role reader), and making it (role editor); see [Recipe scripts](#recipe-scripts) (3.24.0) |
 | `POST /models/{id}/graph/matrix`, `…/hierarchy`, `GET /models/{id}/analysis/quality` | See [Reports](#reports) (3.6.0) |
 | `GET /models/{id}/organizations/{id}/contents`, `GET …/elements/{id}/folder` and `…/folders` (also for relationships and views), `GET …/views/{id}/elements` | See [Folder and view helpers](#folder-and-view-helpers) |
 | `GET /models/{id}/properties/index` | See [Properties in use](#properties-in-use) |

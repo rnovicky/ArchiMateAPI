@@ -33,6 +33,8 @@ For the ArchiMate Browser 2.33.0.
   * Running a script again updates its own recipes instead of making them
     twice: views have `script` and `scriptKey` (migration 0013), which a
     replace of the model keeps.
+  * A run sends the model's revision with its changes (`expectedRevision`),
+    so that an API with `REQUIRE_IF_MATCH` takes its updates and deletes.
   * A `for each` stops at 50 elements unless it says `max`; a script makes at
     most 1000 recipes.
 * **The changes service** takes a hook called before the commit

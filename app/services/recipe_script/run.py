@@ -130,8 +130,7 @@ def run(db: Session, model: ArchimateModel, text: str, delete_obsolete: bool = F
                 view.script, view.script_key = compiled.script, p.key
                 created[p.key] = r["id"]
 
-        # the model's revision when the script was read: the views it compared with are as they were then (and an API
-        # with REQUIRE_IF_MATCH takes it for every update and delete)
+        # the model's revision, which an API with REQUIRE_IF_MATCH asks for with every update and delete
         request = ChangesRequest.model_validate({"operations": ops, "expectedRevision": revision})
         answer = changes.apply(db, model, request, before_commit=tag)
         revision = answer["revision"]
