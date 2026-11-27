@@ -224,6 +224,10 @@ drawn view stays as it was saved.
   run finds and updates them; otherwise they are recipes like any other. The
   Browser (2.33.0) has *Recipe script…* in the model's menu; the MCP server
   (1.15.0) has `check_recipe_script` and `run_recipe_script`.
+* **3.25.0:** every run keeps the script's text (`recipe_scripts`, migration
+  0014), and any recipe is edited as the script of one diagram (`GET`/`PUT
+  …/views/{id}/recipe-script`): *Edit as script…* in the Browser (2.34.0),
+  `save_recipe_script` in the MCP server (1.16.0).
 
 ## The Browser (BR-25)
 

@@ -89,6 +89,7 @@ _ROLE_OVERRIDES: dict[tuple[str, str], Role] = {
     ("POST", "/models/{model_id}/graph/matrix"): Role.reader,       # HLP-11 (3.6.0)
     ("POST", "/models/{model_id}/graph/hierarchy"): Role.reader,    # HLP-12 (3.6.0)
     ("POST", "/models/{model_id}/recipe-scripts/check"): Role.reader,  # 3.24.0: a dry run
+    ("POST", "/models/{model_id}/views/{view_id}/recipe-script/check"): Role.reader,  # 3.25.0: a dry run
     # Linked models (BL-42): which files the server reads is the admin's to decide.
     ("POST", "/models/linked"): Role.admin,
     ("PUT", "/models/{model_id}/link"): Role.admin,
@@ -107,6 +108,7 @@ _ALLOWED_ON_LINKED: set[tuple[str, str]] = {
     ("DELETE", "/models/{model_id}/link"),
     ("POST", "/models/{model_id}/link/update"),
     ("GET", "/models/{model_id}/history"),  # reads only
+    ("DELETE", "/models/{model_id}/recipe-scripts/{script_id}"),  # 3.25.0: the text of a script, as its run may
 }
 
 

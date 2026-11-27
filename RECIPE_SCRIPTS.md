@@ -1,6 +1,6 @@
 # Recipe scripts
 
-*ArchiMate API 3.24.0.*
+*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0.*
 
 A **recipe** is a stored diagram that is drawn afresh whenever it is opened:
 a created view that holds the link of an ArchiMate Browser diagram instead of
@@ -45,7 +45,8 @@ elements it serves or realizes. It also makes one more diagram around ERP Core.
 * **In the ArchiMate Browser** (2.33.0): *Recipe script…* in the model's
   menu opens an editor with line numbers. *Check* lists the errors (a click
   selects the line) or the recipes, each with *Show*; *Create / update* runs
-  the script. The script is kept in the browser, per model.
+  the script. The draft is kept in the browser, per model; since 2.34.0 the
+  dialog also opens the scripts kept with the model.
 * **With Claude** through the ArchiMate MCP server (1.15.0):
   `check_recipe_script` and, with writing on, `run_recipe_script`. Ask for
   the diagrams in your own words ("a diagram for each business service with
@@ -204,6 +205,62 @@ script with the same name compares:
 Changing the name template therefore replaces the recipes (new ones and
 obsolete ones) rather than renaming them. A recipe renamed or changed by hand
 is set back by the next run.
+
+## Kept scripts (3.25.0)
+
+Every run keeps the script's text with the model, under the script's name;
+a run that changes no recipe keeps it too. So a script written in one place
+(the Browser, Claude, a program) is opened, changed and run again in
+another.
+
+* `GET /api/v2/models/{id}/recipe-scripts` lists the scripts: name, how many
+  recipes it made, whether its text is kept, who ran it last and when. A
+  script that last ran before 3.25.0 has recipes but no kept text.
+* `GET …/recipe-scripts/{scriptId}` gives the text; `DELETE` forgets it. The
+  recipes stay, and the next run keeps the text again.
+
+The Browser lists them in its script dialog (*Open a kept script…*); the MCP
+server's `recipe_scripts` gives them to Claude.
+
+## Editing a recipe (3.25.0)
+
+Any recipe, also one saved by hand in the Browser, can be edited as the script
+of **one diagram**: a `diagram` block alone, without `script` and `for each`.
+
+```
+diagram "ERP landscape"
+  neighbourhood of "ERP" depth 2
+    incoming all
+    outgoing Serving, Realization
+  hide Junction
+  layout readable
+  documentation "For the architecture board"
+```
+
+* `GET /api/v2/models/{id}/views/{viewId}/recipe-script` writes the recipe
+  as such a script. Compiling it gives the same recipe (`sameRecipe`).
+  Elements are named by name where the name is unique, by type and name, or
+  else by identifier.
+* `POST …/recipe-script/check` says what saving it would change: the name,
+  the documentation, what it draws. `PUT …/recipe-script` saves it; the view
+  keeps its id, so links to it keep working.
+* **What a script cannot say** is listed in `gaps`, and saving leaves it
+  out: positions moved by hand, notes copied into the diagram, the layering
+  and placement chosen in the Browser's Layout panel. An explore diagram
+  (elements added by hand, relationships hidden one by one) cannot be written
+  as a script at all.
+* **Documentation** of one line is the `documentation` line. One of several
+  lines stays out of the script and is kept as it is
+  (`documentationInScript` false; send `keepDocumentation: true`).
+* **A recipe made by a script** is changed in its script: the next run would
+  set back a change made to the recipe alone. The GET names the script, its
+  kept text and the line of the diagram (`madeBy`); a save answers 409, code
+  `MADE_BY_SCRIPT`. With `detach: true` it is saved all the same and taken
+  from the script, whose runs then leave it alone.
+
+In the Browser: *Edit as script…* on a recipe (2.34.0). With Claude:
+`get_view` gives a recipe's script, `check_recipe_script` with `view` checks
+a changed one, and `save_recipe_script` saves it (MCP server 1.16.0).
 
 ## Errors
 

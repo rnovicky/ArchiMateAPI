@@ -78,7 +78,7 @@ def test_a_model_exported_as_an_sqlite_database(client, synthetic, tmp_path):
     assert count("elements") == stats["elements"]["total"]
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert not tables & {"users", "api_keys", "change_log", "model_links"}, "nothing about who uses the API"
-    assert db.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0013"
+    assert db.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0014"
     assert db.execute("PRAGMA foreign_key_check").fetchall() == [], "every reference is inside the file"
     db.close()
     assert client.get("/api/v2/models/999999/export", params={"format": "sqlite"}).status_code == 404

@@ -310,6 +310,25 @@ because a connection may have any number of them, and their order matters for co
 | `x`, `y` | INT | Waypoint coordinates |
 | `sort_order` | INT | Waypoint order along the line; default 0 |
 
+### 2.11a `recipe_scripts`
+
+The text of a recipe script as it was last run (3.25.0, migration 0014; see `RECIPE_SCRIPTS.md`). Written by
+every run of the script; the recipes it made are the views whose `script` is its name (no foreign key between
+them). Not in the XMI.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | INT PK | Auto-increment surrogate key |
+| `model_id` | INT FK → models | Owning model; deleted with it |
+| `name` | VARCHAR(255) | The name of `script "…"`; unique within the model |
+| `text` | TEXT | The whole script as run |
+| `created_by`, `created_at` | VARCHAR(255), DATETIME | Who ran it first and when (UTC); nullable |
+| `updated_by`, `updated_at` | VARCHAR(255), DATETIME | Who ran it last and when (UTC); nullable |
+
+Unique constraint: `(model_id, name)`.
+
+---
+
 ### 2.12 Tables outside a model's content
 
 Four tables hold what the API needs to run, not what the exchange format

@@ -1,4 +1,4 @@
-# Schema reference (Alembic revision 0013)
+# Schema reference (Alembic revision 0014)
 
 Every table and every column of the API's database, with what it means for a
 query. `tests/test_sql_skill.py` compares the `### table` sections and their
@@ -204,6 +204,23 @@ The lines of a view.
 | `x` | Position |
 | `y` | Position |
 | `sort_order` | Order along the line |
+
+### `recipe_scripts`
+
+The text of a *recipe script* as it was last run (3.25.0), kept with the model. The recipes it made are the
+`views` whose `script` is its `name`; there is no foreign key between them (a script may have recipes and no
+kept text, made before 3.25.0, or kept text and no recipes).
+
+| Column | Meaning |
+| --- | --- |
+| `id` | The script's id |
+| `model_id` | Its model |
+| `name` | The name of `script "…"`, unique within the model; `views.script` holds it |
+| `text` | The whole script as run |
+| `created_by` | Who ran it first (a user name; NULL without users) |
+| `created_at` | When (UTC) |
+| `updated_by` | Who ran it last |
+| `updated_at` | When (UTC) |
 
 ## Folders
 

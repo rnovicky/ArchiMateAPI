@@ -622,13 +622,17 @@ def _mentions_it(w: What) -> bool:
     return any(r.kind == "it" for r in refs)
 
 
-def read_script(text: str, problems: Problems) -> Script:
+def read_script(text: str, problems: Problems, *, single: bool = False) -> Script:
+    """The statements of a script. `single` (3.25.0): the script of one recipe, which is one diagram block alone."""
     statements, found = parse(text)
     problems.errors.extend(found)
     script = Script()
     for stmt in statements:
         try:
             word = stmt.keyword
+            if single and word in ("script", "for"):
+                raise ScriptError("The script of one recipe is a diagram block alone, without "
+                                  + ("'script'" if word == "script" else "'for each'") + ".", stmt.tokens[0])
             if word == "script":
                 if script.name_token is not None:
                     raise ScriptError("The script is named twice.", stmt.tokens[0])
@@ -687,7 +691,14 @@ def read_script(text: str, problems: Problems) -> Script:
                                   "script has script, defaults, diagram and for each.", tok)
         except ScriptError as e:
             problems.error(e, stmt.line)
-    if script.name_token is None:
+    if single:
+        diagram_lines = [s.line for s in statements if s.keyword == "diagram"]
+        if not diagram_lines and not problems.errors:
+            problems.errors.append(Problem(1, 'The script of a recipe is one diagram: diagram "…" and, indented under '
+                                              "it, what it shows and its options."))
+        for line in diagram_lines[1:]:
+            problems.errors.append(Problem(line, "The script of a recipe has one diagram; this is another."))
+    elif script.name_token is None:
         problems.errors.insert(0, Problem(1, 'A script starts with its name: script "…". Running it again updates '
                                           "the recipes it made."))
     return script
@@ -792,6 +803,8 @@ class ModelData:
             for r in folders.values():
                 if r.xmi_identifier and (r.xmi_identifier == tok.text or links.escape_ref(r.xmi_identifier) == tok.text):
                     return r
+            if tok.text.isdigit() and int(tok.text) in folders:  # 3.25.0: a folder without an identifier, by its id
+                return folders[int(tok.text)]
             raise ScriptError(f"The model has no folder #{tok.text}.", tok)
         labels = [p.strip() for p in tok.text.strip("/").split("/") if p.strip()]
         if not labels:
@@ -1059,9 +1072,9 @@ def _fill(t: Template, e: Optional[El], model: ModelData, problems: Problems, li
     return "".join(out).strip()
 
 
-def compile_script(db: Session, model_id: int, text: str) -> Compiled:
+def compile_script(db: Session, model_id: int, text: str, *, single: bool = False) -> Compiled:
     problems = Problems()
-    script = read_script(text, problems)
+    script = read_script(text, problems, single=single)
     model = ModelData(db, model_id)
     planned: list[Planned] = []
     keys: dict[str, int] = {}

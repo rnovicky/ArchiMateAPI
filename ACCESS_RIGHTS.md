@@ -50,8 +50,8 @@ There are three roles. Each includes everything of the ones before it.
 
 | Role | May |
 | --- | --- |
-| `reader` | Read everything: every `GET` (models, elements, relationships, views, folders, properties, the search, the statistics, the reports, the export of a model, also as an SQLite database since 3.13.0, and its snapshot since 3.14.0, also of a part since 3.19.0), the change events (`GET /events`, 3.17.0; who made a change only for `editor`), and the read-only helpers that use `POST` only to carry a long list of ids, or a recipe script to check (`POST /models/{id}/recipe-scripts/check`, 3.24.0) |
-| `editor` | Also change the **content** of a model: create, update and delete elements, relationships, property definitions and values, metadata, folders, views, nodes and connections, also many at once in one transaction (`POST /models/{id}/changes`); run recipe scripts, which make and update recipes (`POST /models/{id}/recipe-scripts/run`, 3.24.0); update a linked model from its file; and read the **record of changes** (`GET /models/{id}/history`) |
+| `reader` | Read everything: every `GET` (models, elements, relationships, views, folders, properties, the search, the statistics, the reports, the export of a model, also as an SQLite database since 3.13.0, and its snapshot since 3.14.0, also of a part since 3.19.0), the change events (`GET /events`, 3.17.0; who made a change only for `editor`), and the read-only helpers that use `POST` only to carry a long list of ids, or a recipe script to check (`POST /models/{id}/recipe-scripts/check`, 3.24.0; the script of one recipe, `POST /models/{id}/views/{viewId}/recipe-script/check`, 3.25.0) |
+| `editor` | Also change the **content** of a model: create, update and delete elements, relationships, property definitions and values, metadata, folders, views, nodes and connections, also many at once in one transaction (`POST /models/{id}/changes`); run recipe scripts, which make and update recipes (`POST /models/{id}/recipe-scripts/run`, 3.24.0), save a recipe edited as a script and forget a kept script (`PUT /models/{id}/views/{viewId}/recipe-script`, `DELETE /models/{id}/recipe-scripts/{scriptId}`, 3.25.0); update a linked model from its file; and read the **record of changes** (`GET /models/{id}/history`) |
 | `admin` | Also work on **models as a whole**: create a model, import a file (also replace a model, a dry run), rename a model, delete a model, link a model to a file on the server or unlink it; and manage **users and their keys** (`/admin/…`) |
 
 ### The rule, and its exceptions
@@ -205,6 +205,8 @@ follows from the permissions of the key in use (it asks `GET /auth/me`):
 | Renaming and deleting a view of the model's source, on a model mastered here (2.31.0) | `editor` (and API 3.23.0) | The buttons and menu entries are hidden |
 | *Recipe script…* (2.33.0): *Check* | `reader` (and API 3.24.0) | Not offered with an older API or in an offline copy |
 | *Recipe script…*: *Create / update* | `editor` (and API 3.24.0) | The button stays off, with a note that the key may read only |
+| *Recipe script…*: *Open a kept script…*; *Edit as script…* on a recipe (2.34.0): *Check* | `reader` (and API 3.25.0) | Not offered with an older API or in an offline copy |
+| *Edit as script…*: *Save* | `editor` (and API 3.25.0) | The button stays off, with a note that the key may read only |
 | *Update from file* of a linked model | `editor` | The button is hidden |
 | *Import model…*, *Replace*, *Linked file…* (link, change, unlink) | `admin` | The buttons are hidden |
 | *Delete model…* | `admin` | Hidden |
@@ -256,8 +258,9 @@ The MCP server reads by default; it writes only when you switch writing on.
 | `model_history` (who changed what, 1.7.0) | `editor`; not offered with a reader key |
 | Subscribing to the resources (1.11.0): the client is told when a model changes, from the API's change events | `reader` |
 | `check_recipe_script` (1.15.0, API 3.24.0): what a recipe script would make, without changing anything | `reader` |
+| `recipe_scripts` (1.16.0, API 3.25.0): the scripts kept with a model, and their text | `reader` |
 | `diagram_image` (1.12.0): a diagram saved as a PNG or SVG file, drawn by the Browser. The MCP server starts a Browser server of its own on 127.0.0.1 that holds no key: every request of its page carries the key the tool works with (with `CLIENT_KEYS`, the client's own), in a header, never in a URL or a file. The files go to the MCP server's `IMAGE_DIR`, on the machine it runs on | `reader` |
-| The write tools (`create_element`, `update_element`, `delete_element`, `create_relationship`, `update_relationship`, `delete_relationship`, `set_property`, `remove_property`, `file_item`, `create_folder`, `update_folder`, `delete_folder`, `update_view`, `delete_view` (created views, 1.9.0; also views of the source on a model mastered here, 1.14.0), `update_property_definition`, `delete_property_definition`, `apply_changes`, `run_recipe_script` (1.15.0)) | `editor` **and** `ALLOW_WRITE=true` in the MCP's `.env` |
+| The write tools (`create_element`, `update_element`, `delete_element`, `create_relationship`, `update_relationship`, `delete_relationship`, `set_property`, `remove_property`, `file_item`, `create_folder`, `update_folder`, `delete_folder`, `update_view`, `delete_view` (created views, 1.9.0; also views of the source on a model mastered here, 1.14.0), `update_property_definition`, `delete_property_definition`, `apply_changes`, `run_recipe_script` (1.15.0), `save_recipe_script` (1.16.0)) | `editor` **and** `ALLOW_WRITE=true` in the MCP's `.env` |
 | `create_model` (a new, empty model), `update_model` (its name, documentation, version) | `admin` **and** `ALLOW_WRITE=true`; with an editor key they are not offered |
 
 An `admin` key may do everything an `editor` key does. Only `create_model`

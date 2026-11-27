@@ -49,6 +49,7 @@ READING_POSTS = {
     "/models/{model_id}/graph/matrix",
     "/models/{model_id}/graph/hierarchy",
     "/models/{model_id}/recipe-scripts/check",  # 3.24.0: a dry run
+    "/models/{model_id}/views/{view_id}/recipe-script/check",  # 3.25.0: a dry run
 }
 
 # The record of changes (3.11.0): for those who change things.

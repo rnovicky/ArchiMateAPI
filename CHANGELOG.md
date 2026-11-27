@@ -1,5 +1,42 @@
 # Changelog
 
+## 3.25.0 (2026-11-27)
+
+For the ArchiMate Browser 2.34.0 and the MCP server 1.16.0.
+
+* **A recipe edited as a script:** `GET …/views/{id}/recipe-script` writes a
+  recipe back as the script of one diagram: a `diagram` block with what it
+  shows and its options. Compiling it gives the same recipe (`sameRecipe`).
+  * Elements are named by name where the name is unique, else by type and
+    name, else by identifier.
+  * What a script cannot say is listed in `gaps`: positions moved by hand
+    (`m=`), notes, the Layout panel's layering and placement. An explore
+    diagram cannot be written as a script at all (`script` is null). A
+    documentation of several lines stays out of the script and is kept
+    (`documentationInScript` false).
+  * `POST …/views/{id}/recipe-script/check` (role reader) says what saving it
+    would change: name, documentation, recipe. `PUT …/views/{id}/recipe-script`
+    (role editor) saves it into the view, which keeps its id and links.
+    `expectedVersion` refuses a recipe changed since it was read (412).
+  * A recipe made by a recipe script answers 409, code `MADE_BY_SCRIPT`, since
+    the script's next run would set it back; `detach: true` saves it and takes
+    it from the script. `madeBy` in the GET names the script, its kept text
+    and the line of the diagram.
+  * The script of one recipe is a diagram block alone: `script` and `for each`
+    are refused there.
+* **Kept recipe scripts:** every run of a recipe script keeps its text with
+  the model (`recipe_scripts`, migration 0014), also a run that changes no
+  recipe; the run's answer gives `storedScriptId`.
+  * `GET …/recipe-scripts` lists a model's scripts: the kept ones, and the
+    ones whose recipes are there without a kept text (last run before 3.25.0).
+  * `GET …/recipe-scripts/{id}` gives the text. `DELETE` forgets it; the
+    recipes stay, and the next run keeps the text again. Allowed on a model
+    linked to a file too.
+  * The texts go with their model: deleted with it, and part of its export as
+    an SQLite database.
+* **`folder #<id>`** in a script names a folder without an identifier by its
+  id, as the Browser's links do.
+
 ## 3.24.0 (2026-11-27)
 
 For the ArchiMate Browser 2.33.0.

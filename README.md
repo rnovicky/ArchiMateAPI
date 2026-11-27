@@ -21,7 +21,7 @@ docs:
 | [`xmi_oas.json`](xmi_oas.json) | OpenAPI 3.1 specification for this API — **served live** at `/openapi.json`, and therefore also powers `/docs` and `/redoc` (see OpenAPI Specification section below) |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed in each release |
 | [`ACCESS_RIGHTS.md`](ACCESS_RIGHTS.md) | Keys, the key file, roles and what each may do, in the API, the Browser and the MCP server: a guide with recipes |
-| [`RECIPE_SCRIPTS.md`](RECIPE_SCRIPTS.md) | Recipe scripts: the language that makes the recipes of many diagrams at once (3.24.0) |
+| [`RECIPE_SCRIPTS.md`](RECIPE_SCRIPTS.md) | Recipe scripts: the language that makes the recipes of many diagrams at once (3.24.0), kept scripts and a recipe edited as a script (3.25.0) |
 
 The working documents of the project are in its source folder only, not in
 the [install package](#creating-an-install-package):
@@ -314,6 +314,7 @@ alembic current             # show the currently-applied revision
 | `0011` | `views.origin` (`source`, `created`), `based_on`, `lost`, `created_by`, `created_at`, `content_revision`: [created views](#created-views) (BL-56, 3.15.0). Every view there is becomes a source view |
 | `0012` | `views.recipe`: a created view that is a recipe, the parameters of a Browser link to a generated diagram instead of a drawing ([created views](#created-views), 3.22.0) |
 | `0013` | `views.script`, `views.script_key`: a recipe made by a recipe script, and which of its diagrams it is ([recipe scripts](#recipe-scripts), 3.24.0) |
+| `0014` | `recipe_scripts`: the text of each recipe script as last run, per model ([recipe scripts](#recipe-scripts), 3.25.0) |
 
 **Upgrading an existing database to `0004`:**
 
@@ -422,6 +423,8 @@ part of a model, these endpoints:
 | `GET /models/{id}/views/{id}/links`, `GET /models/{id}/view-links` | Drill-down links between views; see [Links between views](#links-between-views) |
 | `POST /models/{id}/graph/neighbourhood`, `…/subgraph`, `…/impact`, `…/expansion-counts`, `GET …/graph/paths` | See [Graph helpers](#graph-helpers) |
 | `POST /models/{id}/recipe-scripts/check`, `…/run` | Recipe scripts: what a script would make (a dry run, role reader), and making it (role editor); see [Recipe scripts](#recipe-scripts) (3.24.0) |
+| `GET /models/{id}/recipe-scripts`, `GET`/`DELETE …/recipe-scripts/{scriptId}` | The scripts kept with the model, each as last run (3.25.0) |
+| `GET`/`PUT /models/{id}/views/{viewId}/recipe-script`, `POST …/recipe-script/check` | A recipe as the script of one diagram: read, checked, saved (3.25.0) |
 | `POST /models/{id}/graph/matrix`, `…/hierarchy`, `GET /models/{id}/analysis/quality` | See [Reports](#reports) (3.6.0) |
 | `GET /models/{id}/organizations/{id}/contents`, `GET …/elements/{id}/folder` and `…/folders` (also for relationships and views), `GET …/views/{id}/elements` | See [Folder and view helpers](#folder-and-view-helpers) |
 | `GET /models/{id}/properties/index` | See [Properties in use](#properties-in-use) |
@@ -652,6 +655,19 @@ its diagrams), by which a later run finds and updates them. Recipes are created
 views, so a model linked to a file allows them too. Each recipe is written as
 the Browser writes its links (`app/services/recipe_script/links.py` follows
 the Browser's encoders).
+
+3.25.0 (migration 0014): every run keeps the script's text with the model, and
+any recipe can be edited as the script of one diagram
+(`app/services/recipe_script/decompile.py` reads a recipe back into script
+lines):
+
+| Endpoint | Does |
+| --- | --- |
+| `GET …/recipe-scripts` | The model's scripts: name, recipes made, whether the text is kept, who ran it last (role reader) |
+| `GET …/recipe-scripts/{scriptId}` | The text as last run (role reader); `DELETE` forgets it, the recipes stay (role editor) |
+| `GET …/views/{viewId}/recipe-script` | The recipe as the script of one diagram, what a script cannot say (`gaps`), and for a recipe made by a script that script and the line (`madeBy`) (role reader) |
+| `POST …/views/{viewId}/recipe-script/check` | What saving such a script would change: name, documentation, recipe (role reader) |
+| `PUT …/views/{viewId}/recipe-script` | Saves it into the recipe (role editor). A recipe made by a script answers 409, code `MADE_BY_SCRIPT`, unless `detach` |
 
 ### Where something is shown
 

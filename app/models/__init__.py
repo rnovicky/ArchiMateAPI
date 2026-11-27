@@ -16,6 +16,7 @@ from app.models.bendpoint import Bendpoint  # noqa: F401
 from app.models.model_link import ModelLink  # noqa: F401
 from app.models.user import ApiKey, User  # noqa: F401
 from app.models.change_entry import ChangeEntry  # noqa: F401
+from app.models.recipe_script import RecipeScript  # noqa: F401
 from app.models import folding  # noqa: F401,E402  (BL-54: keeps the folded columns)
 
 __all__ = [
@@ -35,4 +36,5 @@ __all__ = [
     "User",
     "ApiKey",
     "ChangeEntry",
+    "RecipeScript",
 ]

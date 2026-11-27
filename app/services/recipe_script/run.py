@@ -5,20 +5,28 @@ A script's recipes are created views with `views.script` (the script's name) and
 diagrams). Checking compares the recipes the script makes now with those: new, changed (name, documentation or
 recipe), unchanged, and obsolete (made by an earlier run, no longer made). Running applies that through the changes
 service, in one transaction; obsolete recipes are deleted only when asked.
+
+3.25.0: every run keeps the script's text (recipe_scripts), so that it can be opened and run again from anywhere; and
+a single recipe is edited as the script of one diagram (decompile.py writes it, check_view() and save_view() read it).
 """
 
 from __future__ import annotations
 
+import datetime
 from typing import Optional
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app import context
 from app.models.archimate_model import ArchimateModel
+from app.models.recipe_script import RecipeScript
 from app.models.view import View
 from app.schemas.changes import MAX_OPERATIONS, ChangesRequest
 from app.services import changes
-from app.services.recipe_script.compile import Compiled, Planned, compile_script
+from app.services.recipe_script.compile import Compiled, ModelData, Planned, compile_script
+from app.services.recipe_script.decompile import same_recipe
 
 
 def _existing(db: Session, model_id: int, script: Optional[str]) -> list[View]:
@@ -95,16 +103,34 @@ def check(db: Session, model_id: int, text: str) -> dict:
     return report(db, model_id, compiled, rows, obsolete)
 
 
+def _refuse_errors(body: dict, n: int) -> None:
+    exc = HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        f"The script has {n} error{'s' if n != 1 else ''}; nothing was changed.")
+    exc.code = "SCRIPT_ERRORS"
+    exc.details = body
+    raise exc
+
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
+def _keep_text(session: Session, model_id: int, name: str, text: str) -> RecipeScript:
+    """3.25.0: the script's text as run, kept per model and script name."""
+    row = session.query(RecipeScript).filter(RecipeScript.model_id == model_id, RecipeScript.name == name).first()
+    who, now = context.current().user, _now()
+    if row is None:
+        row = RecipeScript(model_id=model_id, name=name, text=text, created_by=who, created_at=now)
+        session.add(row)
+    row.text, row.updated_by, row.updated_at = text, who, now
+    session.flush()
+    return row
+
+
 def run(db: Session, model: ArchimateModel, text: str, delete_obsolete: bool = False) -> dict:
     compiled = compile_script(db, model.id, text)
     if compiled.errors:
-        body = report(db, model.id, compiled, [], [])
-        n = len(compiled.errors)
-        exc = HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
-                            f"The script has {n} error{'s' if n != 1 else ''}; nothing was changed.")
-        exc.code = "SCRIPT_ERRORS"
-        exc.details = body
-        raise exc
+        _refuse_errors(report(db, model.id, compiled, [], []), len(compiled.errors))
     rows, obsolete = _compare(compiled, _existing(db, model.id, compiled.script))
     ops: list[dict] = []
     new: list[Planned] = []
@@ -121,6 +147,7 @@ def run(db: Session, model: ArchimateModel, text: str, delete_obsolete: bool = F
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
                             f"Running the script needs {len(ops)} changes; at most {MAX_OPERATIONS} at once.")
     created: dict[str, int] = {}
+    stored: dict[str, int] = {}
     revision = model.revision
     if ops:
         def tag(session: Session, results: list[dict]) -> None:
@@ -129,12 +156,146 @@ def run(db: Session, model: ArchimateModel, text: str, delete_obsolete: bool = F
                 view = session.get(View, r["id"])
                 view.script, view.script_key = compiled.script, p.key
                 created[p.key] = r["id"]
+            stored["id"] = _keep_text(session, model.id, compiled.script, text).id
 
         # the model's revision, which an API with REQUIRE_IF_MATCH asks for with every update and delete
         request = ChangesRequest.model_validate({"operations": ops, "expectedRevision": revision})
         answer = changes.apply(db, model, request, before_commit=tag)
         revision = answer["revision"]
+    else:  # nothing to change in the model; the text is kept all the same
+        try:
+            stored["id"] = _keep_text(db, model.id, compiled.script, text).id
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
     out = report(db, model.id, compiled, rows, obsolete, deleted=delete_obsolete and bool(obsolete), created=created)
     out["revision"] = revision
     out["changed"] = bool(ops)
+    out["storedScriptId"] = stored.get("id")
     return out
+
+
+# ================================================================ stored scripts (3.25.0)
+
+def _iso(t: Optional[datetime.datetime]) -> Optional[str]:
+    return t.isoformat(timespec="seconds") + "Z" if t else None
+
+
+def _stored_dict(row: Optional[RecipeScript], name: str, recipes: int, *, text: bool = False) -> dict:
+    out = {"id": row.id if row else None, "name": name, "recipes": recipes, "stored": row is not None}
+    if row is not None:
+        out.update({"createdBy": row.created_by, "createdAt": _iso(row.created_at), "updatedBy": row.updated_by,
+                    "updatedAt": _iso(row.updated_at)})
+        if text:
+            out["text"] = row.text
+    return out
+
+
+def _recipe_counts(db: Session, model_id: int) -> dict[str, int]:
+    rows = db.query(View.script, func.count(View.id)).filter(View.model_id == model_id, View.script.isnot(None)) \
+        .group_by(View.script).all()
+    return {name: n for name, n in rows}
+
+
+def list_stored(db: Session, model_id: int) -> list[dict]:
+    """The scripts of a model: those whose text is kept, and those that made recipes before texts were kept."""
+    counts = _recipe_counts(db, model_id)
+    rows = {r.name: r for r in db.query(RecipeScript).filter(RecipeScript.model_id == model_id)}
+    names = sorted(set(rows) | set(counts), key=lambda n: (n.casefold(), n))
+    return [_stored_dict(rows.get(n), n, counts.get(n, 0)) for n in names]
+
+
+def _stored_row(db: Session, model_id: int, script_id: int) -> RecipeScript:
+    row = db.query(RecipeScript).filter(RecipeScript.model_id == model_id, RecipeScript.id == script_id).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Model {model_id} has no stored recipe script {script_id}.")
+    return row
+
+
+def get_stored(db: Session, model_id: int, script_id: int) -> dict:
+    row = _stored_row(db, model_id, script_id)
+    return _stored_dict(row, row.name, _recipe_counts(db, model_id).get(row.name, 0), text=True)
+
+
+def delete_stored(db: Session, model_id: int, script_id: int) -> None:
+    """The kept text only; the recipes the script made stay, and its next run keeps the text again."""
+    row = _stored_row(db, model_id, script_id)
+    try:
+        db.delete(row)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+# ================================================================ one recipe as a script (3.25.0)
+
+def recipe_view(db: Session, model_id: int, view_id: int) -> View:
+    view = db.query(View).filter(View.model_id == model_id, View.id == view_id).first()
+    if view is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Model {model_id} has no view {view_id}.")
+    if view.recipe is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"View '{view.name}' ({view.id}) is not a recipe; only a recipe "
+                                                      "is edited as a script.")
+    return view
+
+
+def _one(db: Session, view: View, text: str, keep_documentation: bool) -> tuple[Compiled, dict, dict]:
+    """The script of one recipe compiled, the answer of a check, and the fields of the view it changes."""
+    compiled = compile_script(db, view.model_id, text, single=True)
+    body = {"ok": not compiled.errors, "errors": [e.as_dict() for e in compiled.errors],
+            "warnings": [w.as_dict() for w in compiled.warnings], "viewId": view.id}
+    if compiled.errors or not compiled.recipes:
+        return compiled, body, {}
+    p = compiled.recipes[0]
+    documentation = p.documentation if p.documentation is not None else (
+        view.documentation if keep_documentation else None)
+    fields = {}
+    if p.name != view.name:
+        fields["name"] = p.name
+    if (documentation or None) != (view.documentation or None):
+        fields["documentation"] = documentation
+    if not same_recipe(p.recipe, view.recipe, ModelData(db, view.model_id)):
+        fields["recipe"] = p.recipe
+    body["recipe"] = {"name": p.name, "documentation": documentation, "recipe": p.recipe, "line": p.line}
+    body["changes"] = list(fields)
+    return compiled, body, fields
+
+
+def check_view(db: Session, view: View, text: str, keep_documentation: bool = False) -> dict:
+    return _one(db, view, text, keep_documentation)[1]
+
+
+def save_view(db: Session, model: ArchimateModel, view: View, text: str, *, keep_documentation: bool = False,
+              detach: bool = False, expected_version: Optional[str] = None) -> dict:
+    if view.script and not detach:
+        exc = HTTPException(status.HTTP_409_CONFLICT,
+                            f"View '{view.name}' ({view.id}) was made by the recipe script \"{view.script}\", whose "
+                            "next run sets it back: change the script, or detach the recipe from it (detach).")
+        exc.code = "MADE_BY_SCRIPT"
+        raise exc
+    compiled, body, fields = _one(db, view, text, keep_documentation)
+    if compiled.errors:
+        _refuse_errors(body, len(compiled.errors))
+    detaching = bool(view.script) and detach
+    revision = model.revision
+    if fields or detaching:
+        op = {"op": "updateView", "view": {"id": view.id}, **fields}
+        if expected_version:
+            op["expectedVersion"] = expected_version
+        view_id = view.id
+
+        def untag(session: Session, results: list[dict]) -> None:
+            if detaching:
+                v = session.get(View, view_id)
+                v.script, v.script_key = None, None
+
+        # an expected version of the view, or else the model's revision (an API with REQUIRE_IF_MATCH asks for one)
+        request = ChangesRequest.model_validate(
+            {"operations": [op], **({} if expected_version else {"expectedRevision": revision})})
+        revision = changes.apply(db, model, request, before_commit=untag)["revision"]
+    body["revision"] = revision
+    body["changed"] = bool(fields or detaching)
+    body["detached"] = detaching
+    return body

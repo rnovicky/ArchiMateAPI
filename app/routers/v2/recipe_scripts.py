@@ -1,6 +1,12 @@
-"""v2 (3.24.0): recipe scripts, which make the recipes of many diagrams at once (RECIPE_SCRIPTS.md)."""
+"""v2 (3.24.0): recipe scripts, which make the recipes of many diagrams at once (RECIPE_SCRIPTS.md).
 
-from fastapi import APIRouter, Depends
+3.25.0: the scripts kept with the model (each run keeps its text), and a single recipe edited as the script of one
+diagram.
+"""
+
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import Field
 from sqlalchemy.orm import Session
@@ -11,6 +17,7 @@ from app.models.archimate_model import ArchimateModel
 from app.routers._utils import get_or_404
 from app.schemas.common import AppBaseModel
 from app.services.recipe_script import run as scripts
+from app.services.recipe_script.decompile import decompile
 from app.services.recipe_script.syntax import MAX_SCRIPT
 
 router = APIRouter(prefix="/models", tags=["Recipe scripts"], dependencies=[Depends(authorize)])
@@ -25,6 +32,19 @@ class RecipeScriptRun(RecipeScriptCheck):
                                                      "longer makes")
 
 
+class RecipeCheck(AppBaseModel):
+    script: str = Field(max_length=MAX_SCRIPT, description="The script of the recipe: one diagram block")
+    keep_documentation: bool = Field(False, description="Without a documentation line, keep the recipe's "
+                                                        "documentation (true when GET answered "
+                                                        "documentationInScript false); otherwise it is cleared")
+
+
+class RecipeSave(RecipeCheck):
+    detach: bool = Field(False, description="For a recipe made by a recipe script: save it all the same and detach it "
+                                            "from the script, whose runs then leave it alone")
+    expected_version: Optional[str] = Field(None, description="The view's version as read; another answers 412")
+
+
 @router.post(
     "/{model_id}/recipe-scripts/check",
     summary="Check a recipe script: what running it would make (a dry run)",
@@ -36,8 +56,67 @@ def check_script(model_id: int, body: RecipeScriptCheck, db: Session = Depends(g
 
 @router.post(
     "/{model_id}/recipe-scripts/run",
-    summary="Run a recipe script: make and update its recipes in one transaction",
+    summary="Run a recipe script: make and update its recipes in one transaction, and keep its text",
 )
 def run_script(model_id: int, body: RecipeScriptRun, db: Session = Depends(get_db)) -> JSONResponse:
     model = get_or_404(db, ArchimateModel, id=model_id)
     return JSONResponse(scripts.run(db, model, body.script, body.delete_obsolete))
+
+
+@router.get(
+    "/{model_id}/recipe-scripts",
+    summary="The recipe scripts of a model: those kept, and those that made recipes (3.25.0)",
+)
+def list_scripts(model_id: int, db: Session = Depends(get_db)) -> JSONResponse:
+    get_or_404(db, ArchimateModel, id=model_id)
+    return JSONResponse(scripts.list_stored(db, model_id))
+
+
+@router.get(
+    "/{model_id}/recipe-scripts/{script_id}",
+    summary="A kept recipe script, with its text (3.25.0)",
+)
+def get_script(model_id: int, script_id: int, db: Session = Depends(get_db)) -> JSONResponse:
+    get_or_404(db, ArchimateModel, id=model_id)
+    return JSONResponse(scripts.get_stored(db, model_id, script_id))
+
+
+@router.delete(
+    "/{model_id}/recipe-scripts/{script_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Forget the text of a recipe script; its recipes stay (3.25.0)",
+)
+def delete_script(model_id: int, script_id: int, db: Session = Depends(get_db)) -> Response:
+    get_or_404(db, ArchimateModel, id=model_id)
+    scripts.delete_stored(db, model_id, script_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/{model_id}/views/{view_id}/recipe-script",
+    summary="A recipe as the script of one diagram, to edit it (3.25.0)",
+)
+def get_recipe_script(model_id: int, view_id: int, db: Session = Depends(get_db)) -> JSONResponse:
+    get_or_404(db, ArchimateModel, id=model_id)
+    return JSONResponse(decompile(db, model_id, scripts.recipe_view(db, model_id, view_id)))
+
+
+@router.post(
+    "/{model_id}/views/{view_id}/recipe-script/check",
+    summary="Check the script of one recipe: what saving it would change (3.25.0)",
+)
+def check_recipe_script(model_id: int, view_id: int, body: RecipeCheck, db: Session = Depends(get_db)) -> JSONResponse:
+    get_or_404(db, ArchimateModel, id=model_id)
+    view = scripts.recipe_view(db, model_id, view_id)
+    return JSONResponse(scripts.check_view(db, view, body.script, body.keep_documentation))
+
+
+@router.put(
+    "/{model_id}/views/{view_id}/recipe-script",
+    summary="Save the script of one recipe into it: its name, documentation and recipe (3.25.0)",
+)
+def save_recipe_script(model_id: int, view_id: int, body: RecipeSave, db: Session = Depends(get_db)) -> JSONResponse:
+    model = get_or_404(db, ArchimateModel, id=model_id)
+    view = scripts.recipe_view(db, model_id, view_id)
+    return JSONResponse(scripts.save_view(db, model, view, body.script, keep_documentation=body.keep_documentation,
+                                          detach=body.detach, expected_version=body.expected_version))
