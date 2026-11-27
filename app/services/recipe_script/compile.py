@@ -141,7 +141,8 @@ def _type(tok: Token, *, element: bool = True, relationship: bool = False) -> st
     if relationship and word in RELATIONSHIP_TYPES:
         return RELATIONSHIP_TYPES[word]
     kinds = " or ".join(k for k, on in (("element type", element), ("relationship type", relationship)) if on)
-    pool = (list(ELEMENT_TYPES.values()) if element else []) + (list(RELATIONSHIP_TYPES.values()) if relationship else [])
+    pool = (list(ELEMENT_TYPES.values()) + ["Junction"] if element else []) \
+        + (list(RELATIONSHIP_TYPES.values()) if relationship else [])
     raise ScriptError(f"Unknown {kinds} {tok.show()}{suggest(tok.text, pool)}.", tok)
 
 

@@ -207,6 +207,7 @@ diagram "Order Process"
     ('script "x"\ndiagram "D"\n  folder "Application/ERP domian"\n', 3, ['no folder "ERP domian"', "did you mean ERP domain"]),
     ('script "x"\ndiagram "D"\n  whole model\n  colour by @Owners\n', 4, ["no property @Owners", "did you mean Owner"]),
     ('script "x"\ndiagram "D"\n  whole model\n  hide Servng\n', 4, ["did you mean Serving"]),
+    ('script "x"\ndiagram "D"\n  whole model\n  hide Junktion\n', 4, ["did you mean Junction"]),
     ('script "x"\ndiagram "D"\n  whole model\n  viewpoint "Layerd"\n', 4, ["Unknown viewpoint", "Layered"]),
     ('script "x"\ndiagram "D"\n  paths from "ERP"\n', 3, ["need 'to"]),
     ('script "x"\ndiagram "D"\n  neighbourhood of "ERP" outgoing\n    incoming all\n', 3, ["either on this line"]),
