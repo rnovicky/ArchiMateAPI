@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.23.1 (2026-11-27)
+
+No change to the API itself.
+
+* **Install package:** links in its Markdown files (README, CHANGELOG,
+  ACCESS_RIGHTS) to files it leaves out, such as `CREATED_VIEWS.md`,
+  `PLAN.md`, the multi-user epic's documents and the Browser's and MCP
+  server's READMEs, now point to the same file on GitHub
+  (`createinstallpackage.ps1`). Links to files in the package stay relative.
+
 ## 3.23.0 (2026-11-20)
 
 No migration. For the ArchiMate Browser 2.31.0 and the ArchiMate MCP server

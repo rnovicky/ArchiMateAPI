@@ -1715,6 +1715,13 @@ of its files — with dev-only material (`tests/`,
 documents `IMPROVEMENTS.md`, `API_IMPROVEMENTS*.md` and `PLAN.md`, caches,
 `.env`, databases, git metadata) left out.
 
+The Markdown files in the package (README, CHANGELOG, ...) link to files the
+package leaves out, such as the working documents and the other projects'
+files. The script rewrites those links to the same file in the project's
+public repository on GitHub (`https://github.com/rnovicky/<project>`), so
+that they work in an installation; links to files in the package stay
+relative.
+
 ```powershell
 .\createinstallpackage.ps1
 ```
