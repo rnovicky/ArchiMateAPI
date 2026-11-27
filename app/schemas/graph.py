@@ -73,6 +73,10 @@ class NeighbourhoodRequest(AppBaseModel):
     seeds: list[int] = Field(min_length=1, max_length=MAX_IDS)
     depth: int = Field(1, ge=0, le=5)
     direction: Direction = "both"
+    # 3.24.0: the relationship types the walk follows against / along their direction, at every step
+    # (None: every type). They narrow the walk only; what is drawn among the elements reached is not narrowed.
+    incoming_types: Optional[list[RelationshipType]] = None
+    outgoing_types: Optional[list[RelationshipType]] = None
     relationship_types: Optional[list[RelationshipType]] = None
     hide_relationships: list[HiddenRelationship] = Field(default=[], max_length=HIDE_RELATIONSHIPS_MAX)
     element_types: Optional[list[ElementType]] = None
@@ -81,6 +85,14 @@ class NeighbourhoodRequest(AppBaseModel):
     fields: Fields = "summary"
     include: list[Include] = []
     nesting: Optional[NestingRequest] = None
+
+    @model_validator(mode="after")
+    def _types_of_a_direction_walked(self):
+        if self.incoming_types is not None and self.direction == "out":
+            raise ValueError("incomingTypes needs direction 'both' or 'in'")
+        if self.outgoing_types is not None and self.direction == "in":
+            raise ValueError("outgoingTypes needs direction 'both' or 'out'")
+        return self
 
 
 # The ways a subgraph request can name its set of elements.

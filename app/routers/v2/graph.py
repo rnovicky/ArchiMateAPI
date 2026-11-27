@@ -133,9 +133,10 @@ def get_neighbourhood(
         reader = _reader(db, model_id, body)
         seeds = _require_elements(reader, body.seeds, "Seeds")
         filters = _filters(body, reader)
+        walk = {"incoming_types": body.incoming_types, "outgoing_types": body.outgoing_types}
         distance, truncated = graph.neighbourhood(
             reader, seeds, body.depth,
-            direction=body.direction, filters=filters, limit=settings.max_graph_elements,
+            direction=body.direction, filters=filters, limit=settings.max_graph_elements, **walk,
         )
         payloads = summaries.elements(db, model_id, distance, body.fields, degree="degree" in body.include)
         ordered = sorted(distance, key=lambda i: (distance[i], i))
@@ -150,7 +151,7 @@ def get_neighbourhood(
             result["nesting"] = _nesting(reader, distance, rels, body.nesting)
         if "filtered" in body.include:
             unfiltered, _ = graph.neighbourhood(
-                reader, seeds, body.depth, direction=body.direction, limit=settings.max_graph_elements
+                reader, seeds, body.depth, direction=body.direction, limit=settings.max_graph_elements, **walk
             )
             result["filtered"] = _filtered(reader, len(unfiltered), distance, rels)
         return result

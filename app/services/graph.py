@@ -333,12 +333,20 @@ def neighbourhood(
     filters: Filters = NO_FILTER,
     relationship_ok: Optional[Callable[[Rel], bool]] = None,
     limit: Optional[int] = None,
+    incoming_types: Optional[Iterable[str]] = None,
+    outgoing_types: Optional[Iterable[str]] = None,
 ) -> tuple[dict[int, int], bool]:
     """
     The elements within `depth` hops of the seeds: {element id: distance},
     in the order they were reached, and whether `limit` cut the result.
+    `incoming_types` / `outgoing_types` (3.24.0): the relationship types followed against / along their
+    direction, at every step; None for every type.
     """
     rel_ok = relationship_ok or filters.relationship_ok
+    in_types = None if incoming_types is None else frozenset(incoming_types)
+    out_types = None if outgoing_types is None else frozenset(outgoing_types)
+    out_ok = rel_ok if out_types is None else (lambda rel: rel.type in out_types and rel_ok(rel))
+    in_ok = rel_ok if in_types is None else (lambda rel: rel.type in in_types and rel_ok(rel))
     distance: dict[int, int] = {seed: 0 for seed in seeds}
     truncated = False
     frontier = list(distance)
@@ -357,11 +365,11 @@ def neighbourhood(
             reached: list[int] = []
             if direction != "in":
                 for rel in reader.outgoing(current):
-                    if rel_ok(rel):
+                    if out_ok(rel):
                         reached += reader.ends(rel.target_element_id, rel.target_relationship_id)
             if direction != "out":
                 for rel in reader.incoming(current):
-                    if rel_ok(rel):
+                    if in_ok(rel):
                         reached += reader.ends(rel.source_element_id, rel.source_relationship_id)
             for other in reached:
                 if other in distance or not reader.accepts(other, filters):

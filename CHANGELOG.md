@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.24.0 (2026-11-27)
+
+For the ArchiMate Browser 2.33.0.
+
+* **A neighbourhood with relationship types per direction:** `POST
+  …/graph/neighbourhood` takes `incomingTypes` and `outgoingTypes`, the
+  relationship types followed from target to source and from source to
+  target, at every step. For example, every incoming relationship but
+  outgoing only Serving and Realization: `{"seeds": [459], "outgoingTypes":
+  ["Serving", "Realization"]}`.
+  * `null` (the default) follows every type; `[]` follows none in that
+    direction.
+  * They narrow the walk only: the relationships returned among the elements
+    reached are not narrowed (`relationshipTypes` still does that), and
+    neither are the `filtered` counts.
+  * `incomingTypes` with `direction: "out"`, or `outgoingTypes` with
+    `direction: "in"`, is refused with 422.
+
 ## 3.23.1 (2026-11-27)
 
 No change to the API itself.

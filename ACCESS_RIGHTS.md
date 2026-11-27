@@ -4,7 +4,7 @@ A guide to access in the three tools: the **ArchiMate API**, the
 **ArchiMate Browser** and the **ArchiMate MCP server**. It says who may do
 what, where keys are kept and set, and how a team is set up so that every
 change is recorded under the name of the person who made it. It describes
-**API 3.23.1, Browser 2.32.0 and MCP 1.14.1**; the roles and keys are as
+**API 3.24.0, Browser 2.33.0 and MCP 1.14.1**; the roles and keys are as
 they came in API 3.11.0, Browser 2.13.0 and MCP 1.7.0.
 
 Contents: [How it fits together](#how-it-fits-together) ·

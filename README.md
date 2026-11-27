@@ -689,6 +689,14 @@ The rules are the same for all five:
 * **Filters** (`relationshipTypes`, `elementTypes`, `layers`): an element
   that a filter leaves out is neither returned nor passed through. Start
   elements are always returned.
+* **Relationship types per direction** (neighbourhood, 3.24.0):
+  `incomingTypes` and `outgoingTypes` are the types followed from target to
+  source and from source to target, at every step (`null`: every type, `[]`:
+  none). `{"seeds": [459], "outgoingTypes": ["Serving", "Realization"]}`
+  follows every incoming relationship but outgoing only Serving and
+  Realization. They narrow the walk, not the relationships returned among
+  the elements reached. Each needs a `direction` that walks its way (422
+  otherwise).
 * **Hide rules** (`hideRelationships`, 3.13.0; neighbourhood, subgraph,
   expansion counts): relationships left out by their type and the types of
   their ends, e.g. `[{"type": "Flow", "sourceType": "Node", "targetType":

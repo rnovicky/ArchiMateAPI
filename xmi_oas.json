@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ArchiMate API",
-    "version": "3.23.1",
+    "version": "3.24.0",
     "description": "REST API for ArchiMate 3 models stored in a relational database (SQLite or MariaDB), with import from and export to the ArchiMate 3 Open Exchange Format. CRUD on every part of a model: elements, relationships, properties, folders, metadata, views with their nodes and connections. Besides, a ranked search, model statistics, a view in one request, where an element is shown, links between views, and graph helpers: neighbourhood, subgraph, impact analysis, paths, expansion counts.\n\nEvery path is under `/api/v2`. `/api/v1` was removed in 3.0.0.\n\nEvery request needs an API key in the `X-API-Key` header, except `/health`. A key has the role `reader`, `editor` or `admin`. What each role may do: `GET /api/v2/auth/me` answers the key's permissions; the API's ACCESS_RIGHTS.md has the table.\n\n**Writing and others' changes.** Every item answers its `version`; send it back in `If-Match` with a `PUT` or `DELETE` (for the model itself, its `revision`), and a change someone else made since is refused with `412`, saying who changed what (3.12.0). `POST …/changes` makes several changes in one transaction (3.10.0). The record of changes (`…/history`, 3.11.0) says who changed what and when, with which client; `GET /api/v2/events` streams the changes as they happen (3.17.0).\n\n**Archi's own format and linked models** (since 2.8.0). Where Archi is installed on the server (`ARCHI_PATH`), the import also takes `.archimate` files and the export can give one (`format=archimate`); Archi converts them. A model can be **linked** to an `.archimate` file on the server, below a folder allowed by `LINKED_FILES_DIRS`: it is then updated from that file, by hand or every `intervalMinutes`, and is **read-only**: every other change to it is refused with `409` until it is unlinked. Without Archi, or without allowed folders, these operations answer `503`."
   },
   "servers": [
@@ -7064,6 +7064,16 @@
             "enum": ["both", "out", "in"],
             "default": "both",
             "description": "`out` follows relationships from source to target, `in` from target to source, `both` either way"
+          },
+          "incomingTypes": {
+            "type": ["array", "null"],
+            "items": { "$ref": "#/components/schemas/RelationshipType" },
+            "description": "3.24.0: the relationship types followed from target to source, at every step. They narrow the walk only: the relationships drawn among the elements reached are not narrowed (use `relationshipTypes` for that). Needs `direction` `both` or `in`. `null`: every type; `[]`: none"
+          },
+          "outgoingTypes": {
+            "type": ["array", "null"],
+            "items": { "$ref": "#/components/schemas/RelationshipType" },
+            "description": "3.24.0: the relationship types followed from source to target, at every step; as `incomingTypes`. Needs `direction` `both` or `out`. `null`: every type; `[]`: none"
           },
           "relationshipTypes": {
             "type": ["array", "null"],
