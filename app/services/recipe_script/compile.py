@@ -535,6 +535,10 @@ def _viewpoint(tok: Token) -> str:
                       + ", ".join(f'"{n}"' for n in names) + ".", tok)
 
 
+# The element's attributes in a template: {name}, {type}; 3.27.0 {id} (the API's) and {xmi} (its XMI identifier, also
+# written {xmi identifier}, {xmiIdentifier} or {identifier}); case, spaces, '_' and '-' do not matter
+ELEMENT_PLACEHOLDERS = {"name": "name", "type": "type", "id": "id", "xmi": "xmi", "xmiidentifier": "xmi",
+                        "identifier": "xmi"}
 _PLACEHOLDER = re.compile(r"\{\{|\}\}|\{([^{}]*)\}")
 # {@Owner}, {@"Go live"}, and a text for elements without it: {@Owner or 'n/a'}, {@Owner or n/a}
 _PROP_PLACEHOLDER = re.compile(r"""^\s*@(?:"([^"]+)"|'([^']+)'|([\w.\-]+))\s*(?:or\s+(?:"([^"]*)"|'([^']*)'|(.*?))\s*)?$""",
@@ -553,12 +557,13 @@ def _template(tok: Token) -> Template:
             parts.append(m.group(0)[0])
             continue
         inner = m.group(1).strip()
-        if inner.lower() in ("name", "type"):
-            parts.append((inner.lower(),))
+        word = re.sub(r"[\s_-]", "", inner.lower())
+        if word in ELEMENT_PLACEHOLDERS:
+            parts.append((ELEMENT_PLACEHOLDERS[word],))
             continue
         pm = _PROP_PLACEHOLDER.match(inner)
         if not pm:
-            raise ScriptError(f"Unknown placeholder {{{inner}}}: the placeholders are {{name}}, {{type}}, {{@Property}} "
+            raise ScriptError(f"Unknown placeholder {{{inner}}}: the placeholders are {{name}}, {{type}}, {{id}}, {{xmi}}, {{@Property}} "
                               f"and {{@Property or 'text'}}; write {{{{ and }}}} for braces.", tok)
         default = next((g for g in pm.group(4, 5, 6) if g is not None), None)
         parts.append(("prop", pm.group(1) or pm.group(2) or pm.group(3), default, tok))
@@ -576,7 +581,8 @@ def _diagram(stmt: Statement, each: Optional[Selection], problems: Problems) -> 
     c.end()
     d = Diagram(stmt.line, _template(name), each=each)
     if d.name.uses_element() and each is None:
-        raise ScriptError("{name}, {type} and {@Property} name the current element; they are used in 'for each'.",
+        raise ScriptError("{name}, {type}, {id}, {xmi} and {@Property} name the current element; they are used in "
+                          "'for each'.",
                           name)
     errors_before = len(problems.errors)
     for child in stmt.children:
@@ -589,7 +595,7 @@ def _diagram(stmt: Statement, each: Optional[Selection], problems: Problems) -> 
                 opt = _option(child)
                 if opt.kind == "documentation":
                     if each is None and opt.value.uses_element():
-                        raise ScriptError("{name}, {type} and {@Property} are used in 'for each'.", opt.token)
+                        raise ScriptError("{name}, {type}, {id}, {xmi} and {@Property} are used in 'for each'.", opt.token)
                     d.documentation = opt.value
                 else:
                     d.options.append(opt)
@@ -1058,6 +1064,10 @@ def _fill(t: Template, e: Optional[El], model: ModelData, problems: Problems, li
             out.append(e.name if e.name else f"({pretty_type(e.type)})")
         elif part[0] == "type":
             out.append(pretty_type(e.type))
+        elif part[0] == "id":  # 3.27.0
+            out.append(str(e.id))
+        elif part[0] == "xmi":
+            out.append(e.xmi or str(e.id))
         else:
             _, prop, default, tok = part
             name = model.property_name(Token("prop", prop, tok.line, tok.column))

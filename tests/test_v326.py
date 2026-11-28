@@ -90,3 +90,26 @@ def test_running_a_live_template_makes_its_recipes(synthetic):
 
 def test_expanding_a_script_that_is_not_kept(synthetic):
     assert synthetic.client.get(f"{synthetic.base}/recipe-scripts/99999/recipes").status_code == 404
+
+
+# ---------------------------------------------------------------- 3.27.0: {id} and {xmi} in templates
+
+def test_the_id_and_the_xmi_identifier_in_templates(synthetic):
+    s = synthetic
+    body = s.client.post(f"{s.base}/recipe-scripts/check", json={"script": """script "Ids"
+for each ApplicationComponent where name = "ERP"
+  diagram "{name} ({Id}, {XMI identifier})"
+    neighbourhood
+    documentation "{type} {xmi} {xmiIdentifier} {identifier} {ID}"
+"""}).json()
+    assert body["ok"], body["errors"]
+    erp = s.elements["app-erp"]
+    r = body["recipes"][0]
+    assert r["name"] == f"ERP ({erp}, app-erp)"
+    assert r["documentation"] == f"Application Component app-erp app-erp app-erp {erp}"
+    bad = s.client.post(f"{s.base}/recipe-scripts/check", json={
+        "script": 'script "x"\ndiagram "{xmi}"\n  whole model\n'}).json()
+    assert "used in 'for each'" in bad["errors"][0]["message"] and "{xmi}" in bad["errors"][0]["message"]
+    unknown = s.client.post(f"{s.base}/recipe-scripts/check", json={
+        "script": 'script "x"\nfor each Node\n  diagram "{uuid}"\n    neighbourhood\n'}).json()
+    assert "{id}, {xmi}" in unknown["errors"][0]["message"]

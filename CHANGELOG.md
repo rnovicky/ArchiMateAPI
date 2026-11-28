@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.27.0 (2026-11-28)
+
+* **Two more placeholders in recipe scripts:** `{id}`, the element's id in
+  the API, and `{xmi}`, its XMI identifier (also written `{xmi identifier}`,
+  `{xmiIdentifier}` or `{identifier}`), next to `{name}` and `{type}`. Case
+  does not matter: `{Id}` works too. For example `diagram "{name} ({xmi})"`.
+
 ## 3.26.0 (2026-11-28)
 
 For the ArchiMate Browser 2.35.0 and the MCP server 1.17.0.

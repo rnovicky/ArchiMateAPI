@@ -1,6 +1,6 @@
 # Recipe scripts
 
-*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0; live templates 3.26.0.*
+*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0; live templates 3.26.0; `{id}` and `{xmi}` 3.27.0.*
 
 A **recipe** is a stored diagram that is drawn afresh whenever it is opened:
 a created view that holds the link of an ArchiMate Browser diagram instead of
@@ -179,6 +179,8 @@ The name of a diagram, and its documentation, may hold placeholders, which
 | --- | --- |
 | `{name}` | The element's name (its type in brackets when it has none) |
 | `{type}` | Its type, in words: *Business Service* |
+| `{id}` | Its id in the API, e.g. `4711` (3.27.0) |
+| `{xmi}` | Its XMI identifier, the one in the model file, e.g. `id-4f2a…`; also written `{xmi identifier}`, `{xmiIdentifier}` or `{identifier}` (3.27.0) |
 | `{@Owner}`, `{@'Go live'}` | A property's value (values joined by commas). Empty when the element has none, with a warning. A name with spaces goes in single quotes, since the whole name is in double quotes |
 | `{@Owner or 'n/a'}`, `{@Owner or n/a}` | The text after `or` when the element has no value |
 | `{{`, `}}` | A brace |
