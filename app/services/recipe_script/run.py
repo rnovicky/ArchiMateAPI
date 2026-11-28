@@ -11,6 +11,8 @@ a single recipe is edited as the script of one diagram (decompile.py writes it, 
 
 3.26.0: a script is also kept without running it (keep()), and then may be a *live template*: it makes no views, and
 its diagrams are worked out from the model as it is whenever they are asked for (expand()).
+
+3.28.0: all the recipes a script made are deleted at once (delete_recipes()), e.g. after a run of a wrong script.
 """
 
 from __future__ import annotations
@@ -274,6 +276,43 @@ def delete_stored(db: Session, model_id: int, script_id: int) -> None:
     except Exception:
         db.rollback()
         raise
+
+
+def delete_recipes(db: Session, model: ArchimateModel, name: str, *, forget: bool = False,
+                   expected_revision: Optional[int] = None) -> dict:
+    """
+    3.28.0: delete every recipe the script `name` made (the views whose `script` is that name; a recipe detached from
+    it is not one), through the changes service: in batches of MAX_OPERATIONS, each in one transaction. `forget` also
+    deletes the script's kept text. A script with neither recipes nor a kept text answers 404.
+    """
+    views = _existing(db, model.id, name)
+    row = db.query(RecipeScript).filter(RecipeScript.model_id == model.id, RecipeScript.name == name).first()
+    if not views and row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Model {model.id} has no recipe script \"{name}\".")
+    if expected_revision is not None and expected_revision != model.revision:
+        exc = HTTPException(status.HTTP_409_CONFLICT,
+                            f"The model changed since (revision {model.revision}, not {expected_revision}); "
+                            "nothing was deleted.")
+        exc.code = "REVISION_MISMATCH"
+        raise exc
+    deleted = [{"id": v.id, "name": v.name} for v in views]
+    revision = model.revision
+    for start in range(0, len(views), MAX_OPERATIONS):
+        batch = views[start:start + MAX_OPERATIONS]
+        request = ChangesRequest.model_validate({
+            "operations": [{"op": "deleteView", "view": {"id": v.id}} for v in batch], "expectedRevision": revision})
+        revision = changes.apply(db, model, request)["revision"]
+        db.refresh(model)
+    forgotten = False
+    if forget and row is not None:
+        try:
+            db.delete(row)
+            db.commit()
+            forgotten = True
+        except Exception:
+            db.rollback()
+            raise
+    return {"script": name, "deleted": deleted, "revision": revision, "forgotten": forgotten}
 
 
 # ================================================================ one recipe as a script (3.25.0)

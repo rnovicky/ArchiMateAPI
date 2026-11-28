@@ -1,6 +1,6 @@
 # Recipe scripts
 
-*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0; live templates 3.26.0; `{id}` and `{xmi}` 3.27.0.*
+*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0; live templates 3.26.0; `{id}` and `{xmi}` 3.27.0; deleting a script's recipes 3.28.0.*
 
 A **recipe** is a stored diagram that is drawn afresh whenever it is opened:
 a created view that holds the link of an ArchiMate Browser diagram instead of
@@ -200,13 +200,27 @@ script with the same name compares:
   recipe (an option changed). It is updated in place, so links to it keep
   working;
 * **new**: a diagram, or an element, that the last run did not have;
-* **obsolete**: made by the last run and not by this one, because the element
+* **obsolete**: made by an earlier run and not by this one, because the element
   no longer matches, was deleted, or the name template was rewritten. It is
   kept unless the run says `deleteObsolete`.
 
 Changing the name template therefore replaces the recipes (new ones and
 obsolete ones) rather than renaming them. A recipe renamed or changed by hand
 is set back by the next run.
+
+Obsolete means every recipe that carries the script's name and that this run
+does not make, whichever earlier run made it.
+
+### Deleting a script's recipes (3.28.0)
+
+A script that made the wrong diagrams is cleaned up at once: `POST
+/api/v2/models/{id}/recipe-scripts/delete-recipes` with `{"script": "<its
+name>"}` deletes every recipe the script made. A recipe detached from the
+script (by saving it as a single recipe with `detach`) is no longer its own
+and stays. The kept text stays too, unless `forget: true`. The answer lists
+what was deleted. In the Browser: *Delete its diagrams…* in the script dialog
+and in the menu of a recipe made by a script; for Claude: the MCP server's
+`delete_script_recipes`.
 
 ## Kept scripts (3.25.0)
 

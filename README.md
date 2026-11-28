@@ -426,6 +426,7 @@ part of a model, these endpoints:
 | `POST /models/{id}/recipe-scripts/check`, `…/run` | Recipe scripts: what a script would make (a dry run, role reader), and making it (role editor); see [Recipe scripts](#recipe-scripts) (3.24.0) |
 | `GET /models/{id}/recipe-scripts`, `GET`/`DELETE …/recipe-scripts/{scriptId}` | The scripts kept with the model, each as last run (3.25.0) |
 | `POST /models/{id}/recipe-scripts`, `GET …/recipe-scripts/{scriptId}/recipes` | A script kept without running it, as a live template, and its diagrams now (3.26.0) |
+| `POST /models/{id}/recipe-scripts/delete-recipes` | Deletes all the recipes a script made (role editor, 3.28.0) |
 | `GET`/`PUT /models/{id}/views/{viewId}/recipe-script`, `POST …/recipe-script/check` | A recipe as the script of one diagram: read, checked, saved (3.25.0) |
 | `POST /models/{id}/graph/matrix`, `…/hierarchy`, `GET /models/{id}/analysis/quality` | See [Reports](#reports) (3.6.0) |
 | `GET /models/{id}/organizations/{id}/contents`, `GET …/elements/{id}/folder` and `…/folders` (also for relationships and views), `GET …/views/{id}/elements` | See [Folder and view helpers](#folder-and-view-helpers) |
@@ -679,6 +680,10 @@ are asked for:
 | --- | --- |
 | `POST …/recipe-scripts` | Keeps a script, checked first: `live: true` (default) as a live template, `false` to run later (role editor) |
 | `GET …/recipe-scripts/{scriptId}/recipes` | The diagrams a kept script makes from the model as it is now (role reader) |
+
+3.28.0: `POST …/recipe-scripts/delete-recipes` with `{"script": "<name>"}`
+deletes every recipe the script made, e.g. after a wrong run; `forget: true`
+also forgets its text (role editor).
 
 ### Where something is shown
 

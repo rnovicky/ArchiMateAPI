@@ -1,7 +1,7 @@
 """v2 (3.24.0): recipe scripts, which make the recipes of many diagrams at once (RECIPE_SCRIPTS.md).
 
 3.25.0: the scripts kept with the model (each run keeps its text), and a single recipe edited as the script of one
-diagram. 3.26.0: a script kept without running it, as a live template.
+diagram. 3.26.0: a script kept without running it, as a live template. 3.28.0: deleting all the recipes a script made.
 """
 
 from typing import Optional
@@ -35,6 +35,13 @@ class RecipeScriptRun(RecipeScriptCheck):
 class RecipeScriptKeep(RecipeScriptCheck):
     live: bool = Field(True, description="Keep it as a live template (its diagrams worked out whenever asked for, no "
                                          "views); false keeps it as a script to run later")
+
+
+class RecipeScriptDeleteRecipes(AppBaseModel):
+    script: str = Field(min_length=1, max_length=400, description="The script's name (its `script` line)")
+    forget: bool = Field(False, description="Also forget the script's kept text")
+    expected_revision: Optional[int] = Field(None, description="The model's revision as read; another answers 409 "
+                                                               "and nothing is deleted")
 
 
 class RecipeCheck(AppBaseModel):
@@ -84,6 +91,16 @@ def list_scripts(model_id: int, db: Session = Depends(get_db)) -> JSONResponse:
 def keep_script(model_id: int, body: RecipeScriptKeep, db: Session = Depends(get_db)) -> JSONResponse:
     model = get_or_404(db, ArchimateModel, id=model_id)
     return JSONResponse(scripts.keep(db, model, body.script, body.live))
+
+
+@router.post(
+    "/{model_id}/recipe-scripts/delete-recipes",
+    summary="Delete all the recipes a recipe script made, e.g. after running a wrong script (3.28.0)",
+)
+def delete_script_recipes(model_id: int, body: RecipeScriptDeleteRecipes, db: Session = Depends(get_db)) -> JSONResponse:
+    model = get_or_404(db, ArchimateModel, id=model_id)
+    return JSONResponse(scripts.delete_recipes(db, model, body.script, forget=body.forget,
+                                               expected_revision=body.expected_revision))
 
 
 @router.get(

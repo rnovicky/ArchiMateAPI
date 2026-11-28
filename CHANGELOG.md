@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.28.0 (2026-11-28)
+
+For the ArchiMate Browser 2.36.0 and the MCP server 1.18.0.
+
+* **Deleting all the recipes a script made:** `POST
+  /models/{id}/recipe-scripts/delete-recipes` with the script's name, e.g.
+  after running a wrong script. It deletes the views whose `script` is that
+  name (a recipe detached from the script stays) through the changes service,
+  so the revision goes up and the record of changes has them. `forget: true`
+  also forgets the kept text; `expectedRevision` refuses a changed model (409,
+  `REVISION_MISMATCH`). Role editor; allowed on a model linked to a file too.
+* `xmi_oas.json` is written in the layout of
+  `docs/generate_openapi_examples.py` again (3.25.0 had expanded it).
+
 ## 3.27.0 (2026-11-28)
 
 * **Two more placeholders in recipe scripts:** `{id}`, the element's id in

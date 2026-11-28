@@ -257,7 +257,7 @@ async def authorize(request: Request, principal: Principal = Depends(authenticat
         if path.startswith(_VIEWS_PATH):
             await run_in_threadpool(_guard_view, request.method, path, request.path_params["model_id"],
                                     request.path_params.get("view_id"))
-        elif path not in (_CHANGES_PATH, _RECIPE_RUN_PATH):  # the changes service judges each operation (BL-56)
+        elif path not in (_CHANGES_PATH, _RECIPE_RUN_PATH, _RECIPE_DELETE_PATH):  # the changes service judges each operation (BL-56)
             await run_in_threadpool(_refuse_if_linked, request.method, request.scope["route"].path,
                                     request.path_params["model_id"])
     return principal
@@ -272,6 +272,8 @@ _VIEW_ITSELF = "/models/{model_id}/views/{view_id}"
 _CHANGES_PATH = "/models/{model_id}/changes"
 # 3.24.0: running a recipe script changes only created views, which a linked model allows; the changes service judges
 _RECIPE_RUN_PATH = "/models/{model_id}/recipe-scripts/run"
+# 3.28.0: deleting a script's recipes deletes created views only; the changes service judges as well
+_RECIPE_DELETE_PATH = "/models/{model_id}/recipe-scripts/delete-recipes"
 
 
 def _guard_view(method: str, path: str, model_id: str, view_id: str | None) -> None:

@@ -15,7 +15,7 @@ of the spec have no ID of their own, so they are tracked by section number
 
 * **Baseline:** API 1.0.0, migrations `0001`–`0003`, 122 tests, 69 routes
   under `/api/v1`, commit `b93cb0b`.
-* **Status as of 2026-11-28:** 3.27.0 (`{id}` and `{xmi}` in templates). Since 3.21.0: recipes (3.22.0), renaming and deleting
+* **Status as of 2026-11-28:** 3.28.0 (deleting a script's recipes); 3.27.0 (`{id}` and `{xmi}` in templates). Since 3.21.0: recipes (3.22.0), renaming and deleting
   source views (3.23.0), recipe scripts (3.24.0, [RECIPE_SCRIPTS.md](RECIPE_SCRIPTS.md)), a recipe
   edited as a script and kept scripts (3.25.0), live templates (3.26.0). What is open is listed in
   [Open ideas and tasks](#open-ideas-and-tasks-as-of-2026-11-28).
@@ -82,7 +82,7 @@ BL-14) and the open points (O1 to O30) stay where they are.
 | R1 | Words for the Layout panel's layering and placement | A recipe that uses them loses them when saved as a script (the dialog says so) |
 | R2 | A script line for the relationships on relationships (`rt~@rel`) and for explore diagrams | Explore diagrams are drawing (elements added by hand), not rules; probably never |
 | R3 | Change events for kept scripts and live templates | Keeping or deleting one is not a change of the model's content (no revision, no event): another open Browser sees it after *Refresh* |
-| R4 | Forgetting a kept script's text from the Browser and the MCP server | Only `DELETE …/recipe-scripts/{id}` in the API; the Browser deletes live templates only |
+| R4 | Forgetting a kept script's text from the Browser | 3.28.0: `delete-recipes` with `forget` (MCP `delete_script_recipes`, also for a script without recipes); the Browser forgets a text only together with its diagrams, or a live template |
 | R5 | Live templates in offline copies | The snapshot holds no scripts; a copy shows no live templates |
 | R6 | Caching the diagrams of a live template | Each opening compiles the script again (milliseconds on the models here); an ETag if models grow |
 | R7 | Images of a script in the Browser (a zip of PNG/SVG) | The MCP server's `recipe_images` does it for reports |
