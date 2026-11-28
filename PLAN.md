@@ -15,6 +15,10 @@ of the spec have no ID of their own, so they are tracked by section number
 
 * **Baseline:** API 1.0.0, migrations `0001`–`0003`, 122 tests, 69 routes
   under `/api/v1`, commit `b93cb0b`.
+* **Status as of 2026-11-28:** 3.26.0. Since 3.21.0: recipes (3.22.0), renaming and deleting
+  source views (3.23.0), recipe scripts (3.24.0, [RECIPE_SCRIPTS.md](RECIPE_SCRIPTS.md)), a recipe
+  edited as a script and kept scripts (3.25.0), live templates (3.26.0). What is open is listed in
+  [Open ideas and tasks](#open-ideas-and-tasks-as-of-2026-11-28).
 * **Status as of 2026-11-09:** 3.21.0. Since 3.19.0: the link-files picker, the whole-model
   subgraph and AND/OR property searches (3.20.0); `requireIfMatch` in `GET /auth/me`, and the
   tests independent of a `.env` with `REQUIRE_IF_MATCH=true` (3.21.0), for clients that now
@@ -53,6 +57,36 @@ of the spec have no ID of their own, so they are tracked by section number
   holds what was planned for later. What this plan says about v1 next to
   v2 is history.
   The suite has 1,361 tests (2026-10-24); 14 of them need the real model.
+
+## Open ideas and tasks (as of 2026-11-28)
+
+Everything known to be unfinished or undecided, across the three projects; the
+Browser's and the MCP server's PLAN.md list their own in the same section and
+point here for the shared ones. Remove an entry when it is done or dropped.
+The tracker items still `todo` or `doing` above (BL-7, BL-10, BL-11, BL-12,
+BL-14) and the open points (O1 to O30) stay where they are.
+
+**Waiting for your decision**
+
+| # | Idea | Where it stands |
+| --- | --- | --- |
+| X1 | **Reporting tool** (a 4th project?) | Discussed 2026-11-21. Recommended: not a separate analytical server for now; dashboards through stable SQL reporting views and a BI tool (Metabase), recurring report documents through a small report generator that is a client of the API, ArchiMate-specific reports in the API. Waiting for your answers on audience, outputs and history. `recipe_images` (MCP 1.17.0) is a first piece of it |
+| X2 | **PostgreSQL** as a third database | Estimated 2026-11-21 at 1.5 to 2.5 days, API only: a test database, the full suite on it, `as_number` with `~`, a reference schema, the SQL skill's third dialect. Needs a PostgreSQL server here and the goal (a third engine, or moving the live data) |
+| X3 | **Multi-user epic, stage 4 and the rest** ([EPIC_MULTIUSER.md](EPIC_MULTIUSER.md)) | Not built: sign-in with an identity provider and OAuth for Claude Desktop's remote connectors (MU-3), keys or roles per model (MU-5, with O1 and BL-11), read-only models (MU-6), imports while others work (MU-11), undo (MU-18), the MCP server on a shared machine (MU-20 to MU-22), services and updates (MU-23, MU-25, MU-26), relationship rules per model (MU-29). Only needed if others will use the tools |
+| X4 | **MCP-16, MCP-29** (the MCP server's PLAN.md) | Parked since 2026-10-25: model tools (import, export, refresh), `delete_model`, metadata blocks, the Browser's helper endpoints |
+
+**Recipe scripts: left open on purpose**
+
+| # | Item | Notes |
+| --- | --- | --- |
+| R1 | Words for the Layout panel's layering and placement | A recipe that uses them loses them when saved as a script (the dialog says so) |
+| R2 | A script line for the relationships on relationships (`rt~@rel`) and for explore diagrams | Explore diagrams are drawing (elements added by hand), not rules; probably never |
+| R3 | Change events for kept scripts and live templates | Keeping or deleting one is not a change of the model's content (no revision, no event): another open Browser sees it after *Refresh* |
+| R4 | Forgetting a kept script's text from the Browser and the MCP server | Only `DELETE …/recipe-scripts/{id}` in the API; the Browser deletes live templates only |
+| R5 | Live templates in offline copies | The snapshot holds no scripts; a copy shows no live templates |
+| R6 | Caching the diagrams of a live template | Each opening compiles the script again (milliseconds on the models here); an ETag if models grow |
+| R7 | Images of a script in the Browser (a zip of PNG/SVG) | The MCP server's `recipe_images` does it for reports |
+| R8 | The editor: completion of element names and folder paths, hover help, the error's column marked in the text | Needs element names from the API while typing |
 
 ## How to track progress
 

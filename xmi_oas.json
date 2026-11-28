@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ArchiMate API",
-    "version": "3.25.0",
+    "version": "3.26.0",
     "description": "REST API for ArchiMate 3 models stored in a relational database (SQLite or MariaDB), with import from and export to the ArchiMate 3 Open Exchange Format. CRUD on every part of a model: elements, relationships, properties, folders, metadata, views with their nodes and connections. Besides, a ranked search, model statistics, a view in one request, where an element is shown, links between views, and graph helpers: neighbourhood, subgraph, impact analysis, paths, expansion counts.\n\nEvery path is under `/api/v2`. `/api/v1` was removed in 3.0.0.\n\nEvery request needs an API key in the `X-API-Key` header, except `/health`. A key has the role `reader`, `editor` or `admin`. What each role may do: `GET /api/v2/auth/me` answers the key's permissions; the API's ACCESS_RIGHTS.md has the table.\n\n**Writing and others' changes.** Every item answers its `version`; send it back in `If-Match` with a `PUT` or `DELETE` (for the model itself, its `revision`), and a change someone else made since is refused with `412`, saying who changed what (3.12.0). `POST …/changes` makes several changes in one transaction (3.10.0). The record of changes (`…/history`, 3.11.0) says who changed what and when, with which client; `GET /api/v2/events` streams the changes as they happen (3.17.0).\n\n**Archi's own format and linked models** (since 2.8.0). Where Archi is installed on the server (`ARCHI_PATH`), the import also takes `.archimate` files and the export can give one (`format=archimate`); Archi converts them. A model can be **linked** to an `.archimate` file on the server, below a folder allowed by `LINKED_FILES_DIRS`: it is then updated from that file, by hand or every `intervalMinutes`, and is **read-only**: every other change to it is refused with `409` until it is unlinked. Without Archi, or without allowed folders, these operations answer `503`."
   },
   "servers": [
@@ -8889,6 +8889,60 @@
             "$ref": "#/components/responses/NotFound"
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Recipe scripts"
+        ],
+        "summary": "Keep a recipe script without running it: as a live template, or to run later (3.26.0)",
+        "description": "3.26.0. Checks the script and keeps its text with the model under its name, without making recipes. With `live: true` (the default) it is a **live template**: it makes no views, and its diagrams are worked out from the model as it is whenever they are asked for (`GET …/recipe-scripts/{scriptId}/recipes`); the Browser lists them in its tree. With `live: false` it is kept to run later. A script with errors answers 422 with code SCRIPT_ERRORS and the report in `details`. A live template may not share its name with a script that made recipes (409, code SCRIPT_HAS_RECIPES). Running a kept script makes its recipes and ends it being live. Not a change of the model's content (its revision stays). Allowed on a model linked to a file too. Needs the role editor.",
+        "operationId": "keepRecipeScript",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/modelId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeScriptKeep"
+              },
+              "example": {
+                "script": "script \"Service reviews\"\nfor each BusinessService where @Status = \"XY\"\n  diagram \"Service: {name}\"\n    neighbourhood depth 1\n",
+                "live": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kept: the script as `GET …/recipe-scripts` lists it, with `diagrams` (how many it makes now) and `warnings`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredRecipeScript"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "A live template with the name of a script that made recipes (code SCRIPT_HAS_RECIPES)"
+          },
+          "422": {
+            "description": "The script has errors (code SCRIPT_ERRORS, the report in `details`), or the request is not valid; nothing was kept"
+          }
+        }
       }
     },
     "/api/v2/models/{modelId}/recipe-scripts/{scriptId}": {
@@ -9119,6 +9173,104 @@
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/v2/models/{modelId}/recipe-scripts/{scriptId}/recipes": {
+      "get": {
+        "tags": [
+          "Recipe scripts"
+        ],
+        "summary": "The diagrams a kept recipe script makes from the model as it is now (3.26.0)",
+        "description": "3.26.0. Reads the kept script against the model as it is now: the entries of a live template, each with its name and recipe (the parameters of a Browser link), and for `for each` the element. A script the model no longer fits (an element it names was renamed or deleted) answers `ok` false with its errors and no recipes. Nothing is stored. Needs the role reader.",
+        "operationId": "expandRecipeScript",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/modelId"
+          },
+          {
+            "name": "scriptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The id of a kept recipe script (`id` in `GET …/recipe-scripts`)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The diagrams, or the errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "live": {
+                      "type": "boolean"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RecipeScriptProblem"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RecipeScriptProblem"
+                      }
+                    },
+                    "recipes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "documentation": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recipe": {
+                            "type": "string"
+                          },
+                          "line": {
+                            "type": "integer"
+                          },
+                          "element": {
+                            "type": "object",
+                            "description": "For `for each`: the element (id, xmiIdentifier, type, name)"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -17068,6 +17220,10 @@
             "type": "boolean",
             "description": "Whether its text is kept"
           },
+          "live": {
+            "type": "boolean",
+            "description": "3.26.0: a live template, which makes no views"
+          },
           "createdBy": {
             "type": [
               "string",
@@ -17276,6 +17432,24 @@
           "detached": {
             "type": "boolean",
             "description": "PUT: whether it was taken from its script"
+          }
+        }
+      },
+      "RecipeScriptKeep": {
+        "type": "object",
+        "required": [
+          "script"
+        ],
+        "properties": {
+          "script": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "The text of the script (RECIPE_SCRIPTS.md)"
+          },
+          "live": {
+            "type": "boolean",
+            "default": true,
+            "description": "A live template (true), or kept to run later (false)"
           }
         }
       }

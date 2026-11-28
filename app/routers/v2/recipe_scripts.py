@@ -1,7 +1,7 @@
 """v2 (3.24.0): recipe scripts, which make the recipes of many diagrams at once (RECIPE_SCRIPTS.md).
 
 3.25.0: the scripts kept with the model (each run keeps its text), and a single recipe edited as the script of one
-diagram.
+diagram. 3.26.0: a script kept without running it, as a live template.
 """
 
 from typing import Optional
@@ -30,6 +30,11 @@ class RecipeScriptCheck(AppBaseModel):
 class RecipeScriptRun(RecipeScriptCheck):
     delete_obsolete: bool = Field(False, description="Also delete the recipes an earlier run made that the script no "
                                                      "longer makes")
+
+
+class RecipeScriptKeep(RecipeScriptCheck):
+    live: bool = Field(True, description="Keep it as a live template (its diagrams worked out whenever asked for, no "
+                                         "views); false keeps it as a script to run later")
 
 
 class RecipeCheck(AppBaseModel):
@@ -70,6 +75,24 @@ def run_script(model_id: int, body: RecipeScriptRun, db: Session = Depends(get_d
 def list_scripts(model_id: int, db: Session = Depends(get_db)) -> JSONResponse:
     get_or_404(db, ArchimateModel, id=model_id)
     return JSONResponse(scripts.list_stored(db, model_id))
+
+
+@router.post(
+    "/{model_id}/recipe-scripts",
+    summary="Keep a recipe script without running it: as a live template, or to run later (3.26.0)",
+)
+def keep_script(model_id: int, body: RecipeScriptKeep, db: Session = Depends(get_db)) -> JSONResponse:
+    model = get_or_404(db, ArchimateModel, id=model_id)
+    return JSONResponse(scripts.keep(db, model, body.script, body.live))
+
+
+@router.get(
+    "/{model_id}/recipe-scripts/{script_id}/recipes",
+    summary="The diagrams a kept recipe script makes from the model as it is now (3.26.0)",
+)
+def expand_script(model_id: int, script_id: int, db: Session = Depends(get_db)) -> JSONResponse:
+    get_or_404(db, ArchimateModel, id=model_id)
+    return JSONResponse(scripts.expand(db, model_id, script_id))
 
 
 @router.get(

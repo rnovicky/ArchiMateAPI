@@ -321,7 +321,7 @@ def test_forgetting_the_text_keeps_the_recipes(synthetic):
     assert s.client.get(f"{s.base}/recipe-scripts/{sid}").status_code == 404
     assert s.client.delete(f"{s.base}/recipe-scripts/{sid}").status_code == 404
     listed = s.client.get(f"{s.base}/recipe-scripts").json()
-    assert listed == [{"id": None, "name": "Reviews", "recipes": 4, "stored": False}]
+    assert listed == [{"id": None, "name": "Reviews", "recipes": 4, "stored": False, "live": False}]
     erp = next(r for r in first["recipes"] if r["name"] == "Review: ERP")
     assert as_script(s, erp["viewId"])["madeBy"]["storedScriptId"] is None
 

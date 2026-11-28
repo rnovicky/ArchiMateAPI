@@ -724,7 +724,7 @@ def test_every_handler_that_changes_content_counts():
             continue
         if path.startswith("/models/{model_id}/link"):
             continue  # the link is not content; an update from the file counts through the import (test_v28)
-        if path == "/models/{model_id}/recipe-scripts/{script_id}":
+        if path in ("/models/{model_id}/recipe-scripts/{script_id}", "/models/{model_id}/recipe-scripts"):
             continue  # 3.25.0: the kept text of a recipe script is not content (a run that changes nothing keeps it too)
         if all(required_role(method, route.path) == Role.reader for method in route.methods):
             continue

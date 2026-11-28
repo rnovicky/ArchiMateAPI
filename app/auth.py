@@ -109,6 +109,7 @@ _ALLOWED_ON_LINKED: set[tuple[str, str]] = {
     ("POST", "/models/{model_id}/link/update"),
     ("GET", "/models/{model_id}/history"),  # reads only
     ("DELETE", "/models/{model_id}/recipe-scripts/{script_id}"),  # 3.25.0: the text of a script, as its run may
+    ("POST", "/models/{model_id}/recipe-scripts"),  # 3.26.0: a script kept without running it, a live template
 }
 
 

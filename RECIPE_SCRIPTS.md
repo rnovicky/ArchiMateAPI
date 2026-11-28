@@ -1,6 +1,6 @@
 # Recipe scripts
 
-*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0.*
+*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0; live templates 3.26.0.*
 
 A **recipe** is a stored diagram that is drawn afresh whenever it is opened:
 a created view that holds the link of an ArchiMate Browser diagram instead of
@@ -221,6 +221,34 @@ another.
 
 The Browser lists them in its script dialog (*Open a kept script…*); the MCP
 server's `recipe_scripts` gives them to Claude.
+
+## Live templates (3.26.0)
+
+A script can also be kept **without running it**, as a *live template*. It
+makes no views. Its diagrams are worked out from the model as it is whenever
+they are asked for, so they are always up to date: a new element that matches
+the `for each` appears without a run, one that no longer matches is gone.
+
+* `POST /api/v2/models/{id}/recipe-scripts` with `{"script": "…", "live":
+  true}` keeps it (checked first; errors answer 422, `SCRIPT_ERRORS`).
+  `live: false` keeps a script to run later instead.
+* `GET …/recipe-scripts/{scriptId}/recipes` gives its diagrams now: name,
+  recipe, and for `for each` the element. If the model no longer fits the
+  script (an element it names was renamed or deleted), the answer has
+  `ok: false` and the errors; fix the script and keep it again.
+* A live template may not share its name with a script that made recipes:
+  it would show their diagrams twice (409, `SCRIPT_HAS_RECIPES`). Running a
+  live template makes its recipes, and from then on it is an ordinary script.
+
+Stored recipes or a live template? A recipe is a view of its own: it can be
+renamed, documented, edited as a script, shared by its link, and it stays as
+it was made until the script runs again. A live template is lighter and never
+stale, but its diagrams exist only while it is open.
+
+In the Browser, *Keep as live template* in the script dialog; the template is
+listed under *Views* in the model tree (🔁), and opening it lists its
+diagrams. With Claude, `keep_recipe_script`; `recipe_images` saves an image of
+each of its diagrams.
 
 ## Editing a recipe (3.25.0)
 

@@ -1,4 +1,4 @@
-# Schema reference (Alembic revision 0014)
+# Schema reference (Alembic revision 0015)
 
 Every table and every column of the API's database, with what it means for a
 query. `tests/test_sql_skill.py` compares the `### table` sections and their
@@ -216,7 +216,8 @@ kept text, made before 3.25.0, or kept text and no recipes).
 | `id` | The script's id |
 | `model_id` | Its model |
 | `name` | The name of `script "…"`, unique within the model; `views.script` holds it |
-| `text` | The whole script as run |
+| `text` | The whole script as run (or as kept without running) |
+| `live` | 1 for a *live template* (3.26.0): it made no views; its diagrams are worked out by the API whenever asked for. 0 for a script whose runs make recipes |
 | `created_by` | Who ran it first (a user name; NULL without users) |
 | `created_at` | When (UTC) |
 | `updated_by` | Who ran it last |

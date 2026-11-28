@@ -24,9 +24,9 @@ _spec.loader.exec_module(examples)
 # ---------------------------------------------------------------- version
 
 def test_version_is_the_release(client):
-    assert APP_VERSION == "3.25.0"
+    assert APP_VERSION == "3.26.0"
     assert app.openapi()["info"]["version"] == APP_VERSION
-    assert client.get("/health").json() == {"status": "ok", "version": "3.25.0", "apiVersions": ["v2"]}
+    assert client.get("/health").json() == {"status": "ok", "version": "3.26.0", "apiVersions": ["v2"]}
     assert API_VERSIONS == ("v2",)
 
 
@@ -66,7 +66,7 @@ def test_openapi_describes_v2_only():
         assert path.startswith("/api/v2/") or path == "/health", (method, path)
         assert "deprecated" not in operation, (method, path)
         counted += path.startswith("/api/v2/")
-    assert counted == 124  # 3.15.0: PUT …/views/{id}/content; 3.17.0: GET /events; 3.20.0: GET /models/link-files; 3.24.0: recipe scripts; 3.25.0: stored scripts, a recipe as a script
+    assert counted == 126  # 3.15.0: PUT …/views/{id}/content; 3.17.0: GET /events; 3.20.0: GET /models/link-files; 3.24.0: recipe scripts; 3.25.0: stored scripts, a recipe as a script; 3.26.0: live templates
 
 
 def test_every_operation_with_an_example_keeps_it():

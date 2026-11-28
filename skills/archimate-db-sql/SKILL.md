@@ -9,7 +9,7 @@ The ArchiMate API keeps its models in one relational database: SQLite (a file,
 `archimate.db` by default) or MariaDB. This skill turns a description of the data
 someone wants into a read-only `SELECT` that gets it, for the engine they use.
 
-**Schema: Alembic revision 0014** (API 3.25.0). `tests/test_sql_skill.py` in the
+**Schema: Alembic revision 0015** (API 3.26.0). `tests/test_sql_skill.py` in the
 API's project checks this line against the migrations, the column list in
 `references/schema.md` against the database, and runs every query in
 `references/recipes.md` on both engines. A new migration fails that test until

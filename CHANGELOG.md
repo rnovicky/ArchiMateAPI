@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.26.0 (2026-11-28)
+
+For the ArchiMate Browser 2.35.0 and the MCP server 1.17.0.
+
+* **Live templates:** `POST …/recipe-scripts` keeps a recipe script without
+  running it (checked first; a script with errors answers 422,
+  `SCRIPT_ERRORS`). With `live: true`, the default, it is a live template:
+  it makes no views, and its diagrams are worked out from the model as it is
+  whenever they are asked for. New elements that match appear without a run.
+  * `GET …/recipe-scripts/{id}/recipes` gives a kept script's diagrams now.
+    When the model no longer fits it (an element it names was renamed), the
+    answer is `ok: false` with its errors.
+  * `live: false` keeps a script to run later (before, only a run kept it).
+  * A live template may not share its name with a script that made recipes
+    (409, `SCRIPT_HAS_RECIPES`). Running a kept script makes its recipes and
+    ends it being live.
+  * `GET …/recipe-scripts` says which scripts are live (`live`), migration
+    0015. Keeping a script is not a change of the model's content: its
+    revision stays.
+
 ## 3.25.0 (2026-11-27)
 
 For the ArchiMate Browser 2.34.0 and the MCP server 1.16.0.

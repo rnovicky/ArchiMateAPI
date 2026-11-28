@@ -321,7 +321,8 @@ them). Not in the XMI.
 | `id` | INT PK | Auto-increment surrogate key |
 | `model_id` | INT FK → models | Owning model; deleted with it |
 | `name` | VARCHAR(255) | The name of `script "…"`; unique within the model |
-| `text` | TEXT | The whole script as run |
+| `text` | TEXT | The whole script as run, or as kept without running (3.26.0) |
+| `live` | BOOLEAN | A live template (3.26.0, migration 0015): makes no views; its diagrams are worked out whenever asked for. Default false |
 | `created_by`, `created_at` | VARCHAR(255), DATETIME | Who ran it first and when (UTC); nullable |
 | `updated_by`, `updated_at` | VARCHAR(255), DATETIME | Who ran it last and when (UTC); nullable |
 

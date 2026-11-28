@@ -8,6 +8,9 @@ service, in one transaction; obsolete recipes are deleted only when asked.
 
 3.25.0: every run keeps the script's text (recipe_scripts), so that it can be opened and run again from anywhere; and
 a single recipe is edited as the script of one diagram (decompile.py writes it, check_view() and save_view() read it).
+
+3.26.0: a script is also kept without running it (keep()), and then may be a *live template*: it makes no views, and
+its diagrams are worked out from the model as it is whenever they are asked for (expand()).
 """
 
 from __future__ import annotations
@@ -115,14 +118,15 @@ def _now() -> datetime.datetime:
     return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
 
-def _keep_text(session: Session, model_id: int, name: str, text: str) -> RecipeScript:
-    """3.25.0: the script's text as run, kept per model and script name."""
+def _keep_text(session: Session, model_id: int, name: str, text: str, live: bool = False) -> RecipeScript:
+    """3.25.0: the script's text, kept per model and script name. A run keeps it as a script that makes recipes
+    (live false); 3.26.0: keep() also as a live template."""
     row = session.query(RecipeScript).filter(RecipeScript.model_id == model_id, RecipeScript.name == name).first()
     who, now = context.current().user, _now()
     if row is None:
         row = RecipeScript(model_id=model_id, name=name, text=text, created_by=who, created_at=now)
         session.add(row)
-    row.text, row.updated_by, row.updated_at = text, who, now
+    row.text, row.live, row.updated_by, row.updated_at = text, live, who, now
     session.flush()
     return row
 
@@ -183,7 +187,8 @@ def _iso(t: Optional[datetime.datetime]) -> Optional[str]:
 
 
 def _stored_dict(row: Optional[RecipeScript], name: str, recipes: int, *, text: bool = False) -> dict:
-    out = {"id": row.id if row else None, "name": name, "recipes": recipes, "stored": row is not None}
+    out = {"id": row.id if row else None, "name": name, "recipes": recipes, "stored": row is not None,
+           "live": bool(row is not None and row.live)}
     if row is not None:
         out.update({"createdBy": row.created_by, "createdAt": _iso(row.created_at), "updatedBy": row.updated_by,
                     "updatedAt": _iso(row.updated_at)})
@@ -216,6 +221,48 @@ def _stored_row(db: Session, model_id: int, script_id: int) -> RecipeScript:
 def get_stored(db: Session, model_id: int, script_id: int) -> dict:
     row = _stored_row(db, model_id, script_id)
     return _stored_dict(row, row.name, _recipe_counts(db, model_id).get(row.name, 0), text=True)
+
+
+def keep(db: Session, model: ArchimateModel, text: str, live: bool = True) -> dict:
+    """
+    3.26.0: keep a script without running it: as a live template (`live`), whose diagrams are worked out whenever they
+    are asked for and which makes no views; or as a draft to run later. A script with errors is refused (422,
+    SCRIPT_ERRORS), as a run is. A live template may not share its name with a script that made recipes (409).
+    """
+    compiled = compile_script(db, model.id, text)
+    if compiled.errors:
+        exc = HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            f"The script has {len(compiled.errors)} error{'s' if len(compiled.errors) != 1 else ''}; "
+                            "it was not kept.")
+        exc.code = "SCRIPT_ERRORS"
+        exc.details = report(db, model.id, compiled, [], [])
+        raise exc
+    made = _recipe_counts(db, model.id).get(compiled.script, 0)
+    if live and made:
+        exc = HTTPException(status.HTTP_409_CONFLICT,
+                            f"The script \"{compiled.script}\" made {made} recipe(s); a live template of the same name "
+                            "would show its diagrams twice. Rename the script, or delete its recipes first.")
+        exc.code = "SCRIPT_HAS_RECIPES"
+        raise exc
+    try:
+        row = _keep_text(db, model.id, compiled.script, text, live=live)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    out = _stored_dict(row, row.name, made)
+    out["diagrams"] = len(compiled.recipes)
+    out["warnings"] = [w.as_dict() for w in compiled.warnings]
+    return out
+
+
+def expand(db: Session, model_id: int, script_id: int) -> dict:
+    """3.26.0: the diagrams a kept script makes from the model as it is now (a live template's entries)."""
+    row = _stored_row(db, model_id, script_id)
+    compiled = compile_script(db, model_id, row.text)
+    return {"id": row.id, "name": row.name, "live": row.live, "ok": not compiled.errors,
+            "errors": [e.as_dict() for e in compiled.errors], "warnings": [w.as_dict() for w in compiled.warnings],
+            "recipes": [p.as_dict() for p in compiled.recipes] if not compiled.errors else []}
 
 
 def delete_stored(db: Session, model_id: int, script_id: int) -> None:

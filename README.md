@@ -315,6 +315,7 @@ alembic current             # show the currently-applied revision
 | `0012` | `views.recipe`: a created view that is a recipe, the parameters of a Browser link to a generated diagram instead of a drawing ([created views](#created-views), 3.22.0) |
 | `0013` | `views.script`, `views.script_key`: a recipe made by a recipe script, and which of its diagrams it is ([recipe scripts](#recipe-scripts), 3.24.0) |
 | `0014` | `recipe_scripts`: the text of each recipe script as last run, per model ([recipe scripts](#recipe-scripts), 3.25.0) |
+| `0015` | `recipe_scripts.live`: a script kept as a live template ([recipe scripts](#recipe-scripts), 3.26.0) |
 
 **Upgrading an existing database to `0004`:**
 
@@ -424,6 +425,7 @@ part of a model, these endpoints:
 | `POST /models/{id}/graph/neighbourhood`, `…/subgraph`, `…/impact`, `…/expansion-counts`, `GET …/graph/paths` | See [Graph helpers](#graph-helpers) |
 | `POST /models/{id}/recipe-scripts/check`, `…/run` | Recipe scripts: what a script would make (a dry run, role reader), and making it (role editor); see [Recipe scripts](#recipe-scripts) (3.24.0) |
 | `GET /models/{id}/recipe-scripts`, `GET`/`DELETE …/recipe-scripts/{scriptId}` | The scripts kept with the model, each as last run (3.25.0) |
+| `POST /models/{id}/recipe-scripts`, `GET …/recipe-scripts/{scriptId}/recipes` | A script kept without running it, as a live template, and its diagrams now (3.26.0) |
 | `GET`/`PUT /models/{id}/views/{viewId}/recipe-script`, `POST …/recipe-script/check` | A recipe as the script of one diagram: read, checked, saved (3.25.0) |
 | `POST /models/{id}/graph/matrix`, `…/hierarchy`, `GET /models/{id}/analysis/quality` | See [Reports](#reports) (3.6.0) |
 | `GET /models/{id}/organizations/{id}/contents`, `GET …/elements/{id}/folder` and `…/folders` (also for relationships and views), `GET …/views/{id}/elements` | See [Folder and view helpers](#folder-and-view-helpers) |
@@ -668,6 +670,15 @@ lines):
 | `GET …/views/{viewId}/recipe-script` | The recipe as the script of one diagram, what a script cannot say (`gaps`), and for a recipe made by a script that script and the line (`madeBy`) (role reader) |
 | `POST …/views/{viewId}/recipe-script/check` | What saving such a script would change: name, documentation, recipe (role reader) |
 | `PUT …/views/{viewId}/recipe-script` | Saves it into the recipe (role editor). A recipe made by a script answers 409, code `MADE_BY_SCRIPT`, unless `detach` |
+
+3.26.0 (migration 0015): a script kept without running it, as a **live
+template** that makes no views and whose diagrams are worked out whenever they
+are asked for:
+
+| Endpoint | Does |
+| --- | --- |
+| `POST …/recipe-scripts` | Keeps a script, checked first: `live: true` (default) as a live template, `false` to run later (role editor) |
+| `GET …/recipe-scripts/{scriptId}/recipes` | The diagrams a kept script makes from the model as it is now (role reader) |
 
 ### Where something is shown
 
