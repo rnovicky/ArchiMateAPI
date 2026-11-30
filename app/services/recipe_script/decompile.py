@@ -225,6 +225,7 @@ class _Writer:
 
     def properties(self, p: str) -> list[str]:
         out = []
+        where: list[str] = []
         for part in p.split("~"):
             key, sep, value = part.partition(":")
             if not sep:
@@ -236,22 +237,28 @@ class _Writer:
             elif key == "g" and value:
                 lang = unquote(value)
                 out.append(f"language {lang if _SIMPLE_WORD.match(lang) else quoted(lang)}")
-            elif key == "f" and value:
+            elif key in ("f", "fa", "fo") and value:
                 name, _, rest = value.partition(".")
                 op, _, val = rest.partition(".")
                 name, val = unquote(name), unquote(val)
                 if not name:
                     continue
                 if op == "missing":
-                    out.append(f"only where not {prop(name)}")
+                    cond = f"not {prop(name)}"
                 elif op == "eq":
-                    out.append(f"only where {prop(name)} = {quoted(val)}")
+                    cond = f"{prop(name)} = {quoted(val)}"
                 elif op == "ne":
-                    out.append(f"only where {prop(name)} != {quoted(val)}")
+                    cond = f"{prop(name)} != {quoted(val)}"
                 elif op == "contains":
-                    out.append(f"only where {prop(name)} contains {quoted(val)}")
+                    cond = f"{prop(name)} contains {quoted(val)}"
                 else:
-                    out.append(f"only where {prop(name)}")
+                    cond = prop(name)
+                if key == "f":
+                    where = [cond]
+                elif where:  # 3.29.0: more conditions of the filter, joined by and / or
+                    where.append(("and " if key == "fa" else "or ") + cond)
+        if where:
+            out.append("only where " + " ".join(where))
         return out
 
     def layout(self, lo: str) -> list[str]:

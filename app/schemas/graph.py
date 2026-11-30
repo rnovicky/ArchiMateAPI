@@ -48,6 +48,18 @@ class PropertyFilter(AppBaseModel):
         return self
 
 
+# 3.29.0: `properties`, conditions on properties in groups: an element meets them when it meets every condition of
+# at least one group (OR of ANDs), as the search's `properties`. Together with `property`, both must hold.
+PROPERTY_GROUPS_MAX = 20
+PropertyGroups = Optional[list[list[PropertyFilter]]]
+
+
+def properties_field():
+    return Field(None, min_length=1, max_length=PROPERTY_GROUPS_MAX,
+                 description="Groups of property conditions: an element meets them when it meets every condition of "
+                             "at least one group (3.29.0)")
+
+
 class HiddenRelationship(AppBaseModel):
     """
     3.13.0: a rule of the diagram filter: relationships of `type` from an element of `sourceType` to one of
@@ -82,6 +94,7 @@ class NeighbourhoodRequest(AppBaseModel):
     element_types: Optional[list[ElementType]] = None
     layers: Optional[list[Layer]] = None
     property: Optional[PropertyFilter] = None
+    properties: PropertyGroups = properties_field()
     fields: Fields = "summary"
     include: list[Include] = []
     nesting: Optional[NestingRequest] = None
@@ -120,6 +133,7 @@ class SubgraphRequest(AppBaseModel):
     element_types: Optional[list[ElementType]] = None
     layers: Optional[list[Layer]] = None
     property: Optional[PropertyFilter] = None
+    properties: PropertyGroups = properties_field()
     exclude_relationship_ids: list[int] = Field(default=[], max_length=MAX_IDS)
     fields: Fields = "summary"
     include: list[Include] = []
@@ -145,6 +159,7 @@ class ImpactRequest(AppBaseModel):
     element_types: Optional[list[ElementType]] = None
     layers: Optional[list[Layer]] = None
     property: Optional[PropertyFilter] = None
+    properties: PropertyGroups = properties_field()
     # `relationships`: also return the relationships to draw between the start and the reached elements.
     include: list[Literal["relationships"]] = []
     fields: Fields = "summary"
@@ -163,6 +178,7 @@ class ExpansionCountsRequest(AppBaseModel):
     element_types: Optional[list[ElementType]] = None
     layers: Optional[list[Layer]] = None
     property: Optional[PropertyFilter] = None
+    properties: PropertyGroups = properties_field()
     by_type: bool = True
 
 
@@ -202,6 +218,7 @@ class ElementSet(AppBaseModel):
     view_id: Optional[int] = None
     element_types: Optional[list[ElementType]] = Field(default=None, min_length=1)
     property: Optional[PropertyFilter] = None
+    properties: PropertyGroups = properties_field()
 
     @model_validator(mode="after")
     def _one_selector(self):

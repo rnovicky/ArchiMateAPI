@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.29.0 (2026-11-30)
+
+For the ArchiMate Browser 2.37.0 and the MCP server 1.18.1.
+
+* **`only where` with and / or** in recipe scripts: `only where @Owner =
+  "Finance" and @Cost or not @Owner`. AND binds tighter than OR; there are no
+  brackets. The recipe link writes the conditions after the first as `fa:`
+  (and) and `fo:` (or) after `f:` in `p=`; reading a recipe as a script gives
+  them back.
+* **`incoming none` / `outgoing none`** under a neighbourhood: that side is
+  not walked (both none is an error).
+* **`properties` in the graph helpers** (neighbourhood, subgraph, impact,
+  expansion counts, and the element sets of the reports): groups of property
+  conditions, an element meeting every condition of at least one group, as
+  the search's `properties`. With `property` as well, both must hold.
+
 ## 3.28.0 (2026-11-28)
 
 For the ArchiMate Browser 2.36.0 and the MCP server 1.18.0.

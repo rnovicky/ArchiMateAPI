@@ -28,7 +28,7 @@ from app.routers._utils import get_or_404, not_found_ids
 from app.services import folders
 from app.services.graph import JUNCTION_TYPES, GraphReader, chunks
 from app.services.layers import types_in_layers
-from app.services.predicates import property_condition
+from app.services.predicates import element_property_condition
 
 # The selectors of an element set (snake_case, as in the request schema).
 SET_SELECTORS = ("element_ids", "element_type", "layer", "folder_id", "view_id")
@@ -71,8 +71,9 @@ def resolve_set(db: Session, model_id: int, spec) -> list[int]:
         conditions.append(Element.id.in_(list(folders.view_elements(db, model_id, spec.view_id))))
     if spec.element_types is not None:
         conditions.append(Element.type.in_([t.value for t in spec.element_types]))
-    if spec.property is not None:
-        conditions.append(property_condition(Element, spec.property.name, spec.property.op, spec.property.value))
+    wanted = element_property_condition(Element, spec)  # 3.29.0: `property` and `properties`
+    if wanted is not None:
+        conditions.append(wanted)
     return list(db.execute(select(Element.id).where(*conditions).order_by(Element.id)).scalars())
 
 

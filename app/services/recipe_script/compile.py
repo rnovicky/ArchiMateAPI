@@ -299,11 +299,17 @@ def _refs(c: Cursor) -> list[Ref]:
 
 
 def _side(stmt: Statement) -> tuple[str, Optional[list[str]]]:
-    """An 'incoming …' / 'outgoing …' line under a neighbourhood: its direction and types (None: all)."""
+    """
+    An 'incoming …' / 'outgoing …' line under a neighbourhood: its direction and types (None: all; 3.29.0 []: none,
+    that side is not walked).
+    """
     c = Cursor(stmt, 1)
     if c.accept("all"):
         c.end()
         return stmt.keyword, None
+    if c.accept("none"):
+        c.end()
+        return stmt.keyword, []
     types = _types(c, "A relationship type")
     c.end()
     return stmt.keyword, types
@@ -361,6 +367,11 @@ def _what(stmt: Statement) -> What:
                     raise ScriptError("Nothing is indented under this line.", child.children[0].tokens[0])
                 key, types = _side(child)
                 sides[key] = types
+            # 3.29.0: 'incoming none' / 'outgoing none': that side is not walked
+            if all(v == [] for v in sides.values()):
+                raise ScriptError("A neighbourhood walks at least one way: not both incoming and outgoing none.",
+                                  stmt.children[0].tokens[0])
+            sides = {k: v for k, v in sides.items() if v != []}
             w.direction = "both" if len(sides) == 2 else ("in" if "incoming" in sides else "out")
             w.in_types = sides.get("incoming")
             w.out_types = sides.get("outgoing")
@@ -452,17 +463,32 @@ def _option(stmt: Statement) -> Option:
         c.end()
         return Option("viewpoint", tok, key)
     if word == "only":
+        # 3.29.0: conditions on properties joined by and / or (and binds tighter; no brackets)
         c.expect("where")
-        negated = bool(c.accept("not"))
-        prop = c.next("A property")
-        if prop.kind != "prop":
-            raise ScriptError(f"'only where' takes one property condition, e.g. only where @Status = \"Live\"; found "
-                              f"{prop.show()}.", prop)
-        op, value = "has", ""
-        if not negated and not c.done():
-            op, value = _comparison(c)
+        conds = []
+        join = None
+        while True:
+            negated = bool(c.accept("not"))
+            prop = c.next("A property")
+            if prop.kind == "punct" and prop.text == "(":
+                raise ScriptError("'only where' joins its conditions with and / or, without brackets: and binds "
+                                  "tighter, e.g. only where @A = \"x\" and @B or @C.", prop)
+            if prop.kind != "prop":
+                raise ScriptError(f"'only where' takes conditions on properties, e.g. only where @Status = \"Live\" "
+                                  f"and @Owner; found {prop.show()}.", prop)
+            op, value = "has", ""
+            nxt = c.peek()
+            if not negated and nxt is not None and (nxt.is_word("contains") or (nxt.kind == "punct" and nxt.text in ("=", "!="))):
+                op, value = _comparison(c)
+            conds.append((join, prop, "missing" if negated else op, value))
+            if c.accept("and"):
+                join = "and"
+            elif c.accept("or"):
+                join = "or"
+            else:
+                break
         c.end()
-        return Option("only", tok, (prop, "missing" if negated else op, value))
+        return Option("only", tok, conds)
     if word == "label":
         prop = c.next("A property")
         if prop.kind != "prop":
@@ -1031,8 +1057,9 @@ def _params(options: list[Option], model: ModelData) -> tuple[str, str, str, int
                 elif v not in f.hidden:
                     f.hidden.append(v)
         elif o.kind == "only":
-            prop, op, value = o.value
+            (_, prop, op, value), *more = o.value
             p.filter_name, p.filter_op, p.filter_value = model.property_name(prop), op, value
+            p.filter_more = [(join, model.property_name(q), qop, qvalue) for join, q, qop, qvalue in more]
         elif o.kind == "label":
             p.label = model.property_name(o.value)
         elif o.kind == "colour":

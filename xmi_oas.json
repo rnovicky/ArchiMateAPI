@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ArchiMate API",
-    "version": "3.28.0",
+    "version": "3.29.0",
     "description": "REST API for ArchiMate 3 models stored in a relational database (SQLite or MariaDB), with import from and export to the ArchiMate 3 Open Exchange Format. CRUD on every part of a model: elements, relationships, properties, folders, metadata, views with their nodes and connections. Besides, a ranked search, model statistics, a view in one request, where an element is shown, links between views, and graph helpers: neighbourhood, subgraph, impact analysis, paths, expansion counts.\n\nEvery path is under `/api/v2`. `/api/v1` was removed in 3.0.0.\n\nEvery request needs an API key in the `X-API-Key` header, except `/health`. A key has the role `reader`, `editor` or `admin`. What each role may do: `GET /api/v2/auth/me` answers the key's permissions; the API's ACCESS_RIGHTS.md has the table.\n\n**Writing and others' changes.** Every item answers its `version`; send it back in `If-Match` with a `PUT` or `DELETE` (for the model itself, its `revision`), and a change someone else made since is refused with `412`, saying who changed what (3.12.0). `POST …/changes` makes several changes in one transaction (3.10.0). The record of changes (`…/history`, 3.11.0) says who changed what and when, with which client; `GET /api/v2/events` streams the changes as they happen (3.17.0).\n\n**Archi's own format and linked models** (since 2.8.0). Where Archi is installed on the server (`ARCHI_PATH`), the import also takes `.archimate` files and the export can give one (`format=archimate`); Archi converts them. A model can be **linked** to an `.archimate` file on the server, below a folder allowed by `LINKED_FILES_DIRS`: it is then updated from that file, by hand or every `intervalMinutes`, and is **read-only**: every other change to it is refused with `409` until it is unlinked. Without Archi, or without allowed folders, these operations answer `503`."
   },
   "servers": [
@@ -7429,6 +7429,18 @@
             "oneOf": [{ "$ref": "#/components/schemas/PropertyFilter" }, { "type": "null" }],
             "description": "Only elements whose property meets this condition are reached. `null`: no condition"
           },
+          "properties": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "type": "array", "items": { "$ref": "#/components/schemas/PropertyFilter" } }
+              },
+              { "type": "null" }
+            ],
+            "description": "3.29.0: groups of property conditions, e.g. [[{\"name\": \"Owner\", \"op\": \"eq\", \"value\": \"Finance\"}, {\"name\": \"Cost\", \"op\": \"exists\"}], [{\"name\": \"Owner\", \"op\": \"missing\"}]]: an element meets them when it meets every condition of at least one group (OR of ANDs), as the search's `properties`. With `property` as well, both must hold."
+          },
           "fields": {
             "type": "string",
             "enum": ["summary", "full"],
@@ -7617,6 +7629,18 @@
             "oneOf": [{ "$ref": "#/components/schemas/PropertyFilter" }, { "type": "null" }],
             "description": "Only elements whose property meets this condition are kept in the set. `null`: no condition"
           },
+          "properties": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "type": "array", "items": { "$ref": "#/components/schemas/PropertyFilter" } }
+              },
+              { "type": "null" }
+            ],
+            "description": "3.29.0: groups of property conditions, e.g. [[{\"name\": \"Owner\", \"op\": \"eq\", \"value\": \"Finance\"}, {\"name\": \"Cost\", \"op\": \"exists\"}], [{\"name\": \"Owner\", \"op\": \"missing\"}]]: an element meets them when it meets every condition of at least one group (OR of ANDs), as the search's `properties`. With `property` as well, both must hold."
+          },
           "excludeRelationshipIds": {
             "type": "array",
             "items": { "type": "integer" },
@@ -7752,6 +7776,18 @@
           "property": {
             "oneOf": [{ "$ref": "#/components/schemas/PropertyFilter" }, { "type": "null" }],
             "description": "Only elements whose property meets this condition are reached. `null`: no condition"
+          },
+          "properties": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "type": "array", "items": { "$ref": "#/components/schemas/PropertyFilter" } }
+              },
+              { "type": "null" }
+            ],
+            "description": "3.29.0: groups of property conditions, e.g. [[{\"name\": \"Owner\", \"op\": \"eq\", \"value\": \"Finance\"}, {\"name\": \"Cost\", \"op\": \"exists\"}], [{\"name\": \"Owner\", \"op\": \"missing\"}]]: an element meets them when it meets every condition of at least one group (OR of ANDs), as the search's `properties`. With `property` as well, both must hold."
           },
           "include": {
             "type": "array",
@@ -7897,6 +7933,18 @@
           "property": {
             "oneOf": [{ "$ref": "#/components/schemas/PropertyFilter" }, { "type": "null" }],
             "description": "Only elements whose property meets this condition are reached. `null`: no condition"
+          },
+          "properties": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "type": "array", "items": { "$ref": "#/components/schemas/PropertyFilter" } }
+              },
+              { "type": "null" }
+            ],
+            "description": "3.29.0: groups of property conditions, e.g. [[{\"name\": \"Owner\", \"op\": \"eq\", \"value\": \"Finance\"}, {\"name\": \"Cost\", \"op\": \"exists\"}], [{\"name\": \"Owner\", \"op\": \"missing\"}]]: an element meets them when it meets every condition of at least one group (OR of ANDs), as the search's `properties`. With `property` as well, both must hold."
           },
           "byType": {
             "type": "boolean",
@@ -9024,7 +9072,19 @@
             "items": { "$ref": "#/components/schemas/ElementType" },
             "minItems": 1
           },
-          "property": { "$ref": "#/components/schemas/PropertyFilter" }
+          "property": { "$ref": "#/components/schemas/PropertyFilter" },
+          "properties": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "type": "array", "items": { "$ref": "#/components/schemas/PropertyFilter" } }
+              },
+              { "type": "null" }
+            ],
+            "description": "3.29.0: groups of property conditions, e.g. [[{\"name\": \"Owner\", \"op\": \"eq\", \"value\": \"Finance\"}, {\"name\": \"Cost\", \"op\": \"exists\"}], [{\"name\": \"Owner\", \"op\": \"missing\"}]]: an element meets them when it meets every condition of at least one group (OR of ANDs), as the search's `properties`. With `property` as well, both must hold."
+          }
         }
       },
 

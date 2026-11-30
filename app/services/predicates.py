@@ -158,6 +158,26 @@ def _to_float(text: str) -> Optional[float]:
         return None
 
 
+def element_property_condition(owner, body) -> Optional[ColumnElement[bool]]:
+    """
+    3.29.0: the condition of a request's `property` (one condition) and `properties` (groups: every condition of at
+    least one group), both when both are given; None when neither is.
+    """
+    from sqlalchemy import and_, or_
+
+    parts = []
+    single = getattr(body, "property", None)
+    if single is not None:
+        parts.append(property_condition(owner, single.name, single.op, single.value))
+    groups = getattr(body, "properties", None)
+    if groups:
+        parts.append(or_(*[and_(*[property_condition(owner, c.name, c.op, c.value) for c in group])
+                           for group in groups if group]))
+    if not parts:
+        return None
+    return parts[0] if len(parts) == 1 else and_(*parts)
+
+
 def property_condition(owner, name: str, op: str = "eq", value: Optional[str] = None) -> ColumnElement[bool]:
     """
     True for a row of `owner` whose property `name` meets the condition:

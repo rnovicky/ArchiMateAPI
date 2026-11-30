@@ -15,7 +15,7 @@ of the spec have no ID of their own, so they are tracked by section number
 
 * **Baseline:** API 1.0.0, migrations `0001`–`0003`, 122 tests, 69 routes
   under `/api/v1`, commit `b93cb0b`.
-* **Status as of 2026-11-28:** 3.28.0 (deleting a script's recipes); 3.27.0 (`{id}` and `{xmi}` in templates). Since 3.21.0: recipes (3.22.0), renaming and deleting
+* **Status as of 2026-11-30:** 3.29.0 (`only where` with and / or, `incoming none`, `properties` in the graph helpers); 3.28.0 (deleting a script's recipes); 3.27.0 (`{id}` and `{xmi}` in templates). Since 3.21.0: recipes (3.22.0), renaming and deleting
   source views (3.23.0), recipe scripts (3.24.0, [RECIPE_SCRIPTS.md](RECIPE_SCRIPTS.md)), a recipe
   edited as a script and kept scripts (3.25.0), live templates (3.26.0). What is open is listed in
   [Open ideas and tasks](#open-ideas-and-tasks-as-of-2026-11-28).

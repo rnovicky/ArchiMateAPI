@@ -219,6 +219,9 @@ class PropertyOptions:
     filter_op: str = "has"
     filter_value: str = ""
     lang: str = ""
+    # 3.29.0: more conditions after the first, each (join, name, op, value): join "and" adds it to the group, "or"
+    # starts a new group (AND binds tighter than OR); written as fa: and fo: after f:
+    filter_more: list = field(default_factory=list)
 
     def encode(self) -> str:
         parts = []
@@ -228,6 +231,8 @@ class PropertyOptions:
             parts.append(f"c:{_component(self.colour)}")
         if self.filter_name:
             parts.append(f"f:{_component(self.filter_name)}.{self.filter_op}.{_component(self.filter_value)}")
+            for join, name, op, value in self.filter_more:
+                parts.append(f"f{'a' if join == 'and' else 'o'}:{_component(name)}.{op}.{_component(value)}")
         if self.lang:
             parts.append(f"g:{_component(self.lang)}")
         return "~".join(parts)

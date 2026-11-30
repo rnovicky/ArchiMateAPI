@@ -1,6 +1,6 @@
 # Recipe scripts
 
-*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0; live templates 3.26.0; `{id}` and `{xmi}` 3.27.0; deleting a script's recipes 3.28.0.*
+*ArchiMate API 3.24.0; editing a recipe and kept scripts 3.25.0; live templates 3.26.0; `{id}` and `{xmi}` 3.27.0; deleting a script's recipes 3.28.0; `only where` with and / or, `none` 3.29.0.*
 
 A **recipe** is a stored diagram that is drawn afresh whenever it is opened:
 a created view that holds the link of an ArchiMate Browser diagram instead of
@@ -85,7 +85,7 @@ Exactly one of these lines under `diagram`:
 | Line | Draws | Notes |
 | --- | --- | --- |
 | `neighbourhood [of <elements>] [depth 0–3] [incoming \| outgoing \| both]` | The elements within *depth* steps, and the relationships among them | Depth 1 and both directions by default; depth 0 draws only the elements and what connects them |
-| `neighbourhood …` with lines `incoming all \| <types>` and `outgoing all \| <types>` under it | Only the relationship types listed are followed in that direction, at every step; only the directions listed are followed | Every relationship among the elements reached is drawn. Needs the Browser 2.33.0 |
+| `neighbourhood …` with lines `incoming all \| none \| <types>` and `outgoing all \| none \| <types>` under it | Only the relationship types listed are followed in that direction, at every step; only the directions listed are followed; `none` (3.29.0) says so for a side that is not walked | Every relationship among the elements reached is drawn. Needs the Browser 2.33.0 |
 | `impact [of <elements>] [depth 1–10] [via <types>]` | What a change of them affects | Depth 5 and the Browser's default relationship types by default |
 | `dependencies [of <elements>] [depth 1–10] [via <types>]` | What they depend on | As `impact` |
 | `elements <elements>` | These elements and the relationships among them | |
@@ -159,7 +159,7 @@ same kind replaces an earlier one; `hide` adds to what is hidden.
 | `hide <RelType\|any> from <Type\|any\|relationship> to <Type\|any\|relationship>` | `hide Flow from Node to Node` | A rule: relationships of a type between elements of these types |
 | `show only <items>` | `show only ApplicationComponent, ApplicationService, Serving` | Only these element types (and/or relationship types) |
 | `viewpoint "<name>"` | `viewpoint "Application Cooperation"` | The Browser's viewpoint filters |
-| `only where <condition on one property>` | `only where @Status = "Live"` | The Browser's property filter: `@P`, `not @P`, `= "…"`, `!= "…"`, `contains "…"` |
+| `only where <conditions on properties>` | `only where @Status = "Live" and @Owner or not @Cost` | The Browser's property filter: `@P`, `not @P`, `= "…"`, `!= "…"`, `contains "…"`, joined by `and` and `or` (3.29.0; `and` binds tighter, no brackets) |
 | `label @Property` | `label @Owner` | The property's value shown in each box |
 | `colour by @Property` (`color by`) | `colour by @Lifecycle` | Boxes coloured by the property's value |
 | `language <code>` | `language cs` | The language of names and values, where the model has several |

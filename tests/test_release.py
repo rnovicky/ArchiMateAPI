@@ -24,9 +24,9 @@ _spec.loader.exec_module(examples)
 # ---------------------------------------------------------------- version
 
 def test_version_is_the_release(client):
-    assert APP_VERSION == "3.28.0"
+    assert APP_VERSION == "3.29.0"
     assert app.openapi()["info"]["version"] == APP_VERSION
-    assert client.get("/health").json() == {"status": "ok", "version": "3.28.0", "apiVersions": ["v2"]}
+    assert client.get("/health").json() == {"status": "ok", "version": "3.29.0", "apiVersions": ["v2"]}
     assert API_VERSIONS == ("v2",)
 
 

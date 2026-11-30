@@ -24,7 +24,7 @@ from app.models.archimate_model import ArchimateModel
 from app.models.element import Element
 from app.models.organization import Organization
 from app.models.view import View
-from app.services.predicates import property_condition
+from app.services.predicates import element_property_condition
 from app.routers._utils import conditional, csv_choices, get_or_404, invalid_query, not_found_ids
 from app.schemas.enums import RelationshipType
 from app.schemas.graph import (
@@ -40,10 +40,8 @@ router = APIRouter(prefix="/models", tags=["Graph"], dependencies=[Depends(autho
 
 
 def _reader(db: Session, model_id: int, body) -> graph.GraphReader:
-    """A reader for the request; it evaluates the request's `property` condition, if any (BL-22)."""
-    wanted = getattr(body, "property", None)
-    condition = None if wanted is None else property_condition(Element, wanted.name, wanted.op, wanted.value)
-    return graph.GraphReader(db, model_id, element_condition=condition)
+    """A reader for the request; it evaluates the request's `property` and `properties` conditions, if any."""
+    return graph.GraphReader(db, model_id, element_condition=element_property_condition(Element, body))
 
 
 def _filters(body, reader: graph.GraphReader | None = None) -> graph.Filters:
@@ -64,7 +62,7 @@ def _filters(body, reader: graph.GraphReader | None = None) -> graph.Filters:
     return graph.Filters(
         element_types=None if element_types is None else frozenset(element_types),
         relationship_types=None if relationship_types is None else frozenset(t.value for t in relationship_types),
-        by_property=getattr(body, "property", None) is not None,
+        by_property=getattr(body, "property", None) is not None or bool(getattr(body, "properties", None)),
         hidden=hidden, end_type=reader.type_of if reader is not None and hidden else None,
     )
 
