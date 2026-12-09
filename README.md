@@ -1025,6 +1025,19 @@ finds the elements whose Owner is Sales and that have a Cost, and those
 without a Status. At most 10 groups of 10 conditions; `property` and
 `properties` do not go together. (URL-encode the JSON.)
 
+**A selection** (3.30.0): `select` takes the selections of recipe scripts
+([RECIPE_SCRIPTS.md](RECIPE_SCRIPTS.md#selections)) instead of `q`: element
+types, `in folder`, `in layer` and `where` with conditions on properties,
+name and type, joined by `and`, `or`, `not` and brackets:
+
+```
+GET /api/v2/models/7/search?select=ApplicationComponent where @Owner = "Finance"
+```
+
+It may also start with `where`, `in` or a condition. Only the elements group
+is filled, in the order of the names. A selection that cannot be read answers
+422 with the column of the problem.
+
 `include=degree` on the element list, on a single element and on the v2
 search adds `degree: { outgoing, incoming }` to every element: the number of
 relationships it is the source and the target of.

@@ -33,6 +33,8 @@ from app.schemas import ElementRead, RelationshipRead, ViewRead
 from app.schemas.enums import ElementType, RelationshipType
 from app.services import summaries
 from app.services.layers import LAYERS, types_in_layers
+from app.services.recipe_script import compile as recipe_compile
+from app.services.recipe_script.syntax import ScriptError
 from app.services.predicates import (
     contains,
     equals,
@@ -142,6 +144,32 @@ def _search_kind(
     return {"items": items, "total": total, "limit": p.limit, "offset": p.offset}
 
 
+def _select_elements(db: Session, model_id: int, text: str, allowed: Optional[set], p: Paging) -> dict:
+    """3.30.0: the elements a selection of the recipe-script language matches, by name, a page of them."""
+    try:
+        selection = recipe_compile.parse_selection(text)
+        found = recipe_compile.select(selection, recipe_compile.ModelData(db, model_id))
+    except ScriptError as e:
+        where = f"column {e.column}: " if e.column else ""
+        raise invalid_query("select", where + e.message) from None
+    if allowed is not None:
+        found = [e for e in found if e.type in allowed]
+    page = found[p.offset:p.offset + p.limit]
+    rows = {
+        row.id: row
+        for row in db.query(Element)
+        .options(selectinload(Element.property_values).selectinload(PropertyValue.property_definition))
+        .filter(Element.id.in_([e.id for e in page]))
+    }
+    items = []
+    for e in page:
+        if e.id in rows:
+            item = ElementRead.model_validate(rows[e.id]).model_dump(by_alias=True, mode="json")
+            item["match"] = {"fields": [], "rank": 0}
+            items.append(item)
+    return {"items": items, "total": len(found), "limit": p.limit, "offset": p.offset}
+
+
 def _property_groups(raw: str) -> list[list[dict]]:
     """3.20.0: the `properties` parameter, checked: a list of 1-10 groups, each of 1-10 conditions."""
     def bad(message: str):
@@ -236,6 +264,18 @@ def search_model(
             "is (Owner = Sales AND Cost is set) OR Status is not set. At most 10 groups of 10 conditions."
         ),
     ),
+    select_: Optional[str] = Query(
+        None,
+        alias="select",
+        max_length=4000,
+        description=(
+            "A selection of elements in the language of recipe scripts (3.30.0, RECIPE_SCRIPTS.md, Selections), "
+            "instead of `q`: `BusinessService, ApplicationService in layer Business where @Owner = \"Sales\" and not "
+            "@Retired`. It may also start with `where`, `in` or a condition, which select among all elements. Only "
+            "the elements group is filled, in the order of the names; `elementTypes` and `layers` narrow it further. "
+            "A selection the API cannot read answers 422 with the column of the problem."
+        ),
+    ),
     include: Optional[str] = Query(None, description=INCLUDE_DESCRIPTION),
     p: Paging = Depends(search_paging),
     db: Session = Depends(get_db),
@@ -254,6 +294,27 @@ def search_model(
         raise invalid_query("propertyValue", "needs `property`, the name of the property it is a value of.")
 
     text = q.strip()
+    if select_ is not None:
+        if text or property is not None or properties is not None:
+            raise invalid_query("select", "cannot be combined with `q`, `property` or `properties`; put the conditions "
+                                          "into the selection.")
+        result = {"query": q, "select": select_}
+        empty = {"items": [], "total": 0, "limit": p.limit, "offset": p.offset}
+        for kind in KINDS:
+            if kind in wanted_kinds:
+                result[kind] = dict(empty)
+        if "elements" in wanted_kinds:
+            allowed = set(element_type_list) if element_type_list else None
+            if layer_list:
+                in_layers = set(types_in_layers(layer_list))
+                allowed = in_layers if allowed is None else allowed & in_layers
+            result["elements"] = _select_elements(db, model_id, select_, allowed, p)
+            if with_degree:
+                items = result["elements"]["items"]
+                degrees = summaries.degrees(db, model_id, [item["id"] for item in items])
+                for item in items:
+                    item["degree"] = degrees[item["id"]]
+        return JSONResponse(result)
 
     # The filters that apply to each kind.
     filters: dict[str, list] = {kind: [] for kind in KINDS}

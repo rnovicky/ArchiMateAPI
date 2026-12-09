@@ -146,6 +146,11 @@ for each <what> [in folder "<path>"] [in layer <layer>] [where <condition>] [max
   `max 300` at its end when that is what you want (at most 1000). A script makes
   at most 1000 recipes.
 * The elements are taken in the order of their names.
+* **In the search** (3.30.0): the search takes a selection as `select`
+  (without `max`), and the Browser's search box does when the text starts
+  like one: an element type, `element`, `where`, `in folder`, `in layer`, or
+  a condition such as `name contains "Pay"`. There it may start with the
+  condition, `where` being implied.
 
 ## Options
 

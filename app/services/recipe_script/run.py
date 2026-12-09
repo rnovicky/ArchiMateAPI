@@ -210,7 +210,14 @@ def list_stored(db: Session, model_id: int) -> list[dict]:
     counts = _recipe_counts(db, model_id)
     rows = {r.name: r for r in db.query(RecipeScript).filter(RecipeScript.model_id == model_id)}
     names = sorted(set(rows) | set(counts), key=lambda n: (n.casefold(), n))
-    return [_stored_dict(rows.get(n), n, counts.get(n, 0)) for n in names]
+    out = [_stored_dict(rows.get(n), n, counts.get(n, 0)) for n in names]
+    for item in out:
+        row = rows.get(item["name"])
+        if row is not None and row.live:  # 3.30.0: how many diagrams a live template makes now
+            compiled = compile_script(db, model_id, row.text)
+            item["ok"] = not compiled.errors
+            item["diagrams"] = len(compiled.recipes) if not compiled.errors else 0
+    return out
 
 
 def _stored_row(db: Session, model_id: int, script_id: int) -> RecipeScript:

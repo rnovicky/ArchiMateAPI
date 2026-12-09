@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ArchiMate API",
-    "version": "3.29.0",
+    "version": "3.30.0",
     "description": "REST API for ArchiMate 3 models stored in a relational database (SQLite or MariaDB), with import from and export to the ArchiMate 3 Open Exchange Format. CRUD on every part of a model: elements, relationships, properties, folders, metadata, views with their nodes and connections. Besides, a ranked search, model statistics, a view in one request, where an element is shown, links between views, and graph helpers: neighbourhood, subgraph, impact analysis, paths, expansion counts.\n\nEvery path is under `/api/v2`. `/api/v1` was removed in 3.0.0.\n\nEvery request needs an API key in the `X-API-Key` header, except `/health`. A key has the role `reader`, `editor` or `admin`. What each role may do: `GET /api/v2/auth/me` answers the key's permissions; the API's ACCESS_RIGHTS.md has the table.\n\n**Writing and others' changes.** Every item answers its `version`; send it back in `If-Match` with a `PUT` or `DELETE` (for the model itself, its `revision`), and a change someone else made since is refused with `412`, saying who changed what (3.12.0). `POST …/changes` makes several changes in one transaction (3.10.0). The record of changes (`…/history`, 3.11.0) says who changed what and when, with which client; `GET /api/v2/events` streams the changes as they happen (3.17.0).\n\n**Archi's own format and linked models** (since 2.8.0). Where Archi is installed on the server (`ARCHI_PATH`), the import also takes `.archimate` files and the export can give one (`format=archimate`); Archi converts them. A model can be **linked** to an `.archimate` file on the server, below a folder allowed by `LINKED_FILES_DIRS`: it is then updated from that file, by hand or every `intervalMinutes`, and is **read-only**: every other change to it is refused with `409` until it is unlinked. Without Archi, or without allowed folders, these operations answer `503`."
   },
   "servers": [
@@ -3262,6 +3262,14 @@
             "schema": { "type": "string", "maxLength": 4000 },
             "description": "Several property conditions (3.20.0), instead of `property`: a JSON list of groups, each a list of conditions `{\"name\", \"op\", \"value\"}` (`op` and `value` as `propertyOp` and `propertyValue`). An item passes when it meets every condition of at least one group, so `[[{\"name\":\"Owner\",\"op\":\"eq\",\"value\":\"Sales\"},{\"name\":\"Cost\"}],[{\"name\":\"Status\",\"op\":\"missing\"}]]` is (Owner = Sales AND Cost is set) OR Status is not set. At most 10 groups of 10 conditions; with `property` it is refused (`422`).",
             "example": "[[{\"name\":\"Owner\",\"op\":\"eq\",\"value\":\"Sales\"},{\"name\":\"Cost\"}]]"
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 4000 },
+            "description": "A selection of elements in the language of recipe scripts (3.30.0; RECIPE_SCRIPTS.md, Selections), instead of `q`: what follows `for each`, e.g. `BusinessService, ApplicationService in layer Business where @Owner = \"Sales\" and not @Retired`. It may also start with `where`, `in` or a condition, which select among all elements (`@Owner and type = Node`). Only the elements group is filled, in the order of the names, with `match.rank` 0; `elementTypes` and `layers` narrow it further. With `q`, `property` or `properties` it is refused (`422`); a selection that cannot be read answers `422` with the column and the problem (a misspelt type or property suggests the right one).",
+            "example": "ApplicationComponent where @Owner = \"Finance\""
           },
           { "$ref": "#/components/parameters/include" },
           { "$ref": "#/components/parameters/searchLimit" },
@@ -10176,7 +10184,15 @@
           "createdAt": { "type": ["string", "null"], "format": "date-time" },
           "updatedBy": { "type": ["string", "null"], "description": "Who ran it last" },
           "updatedAt": { "type": ["string", "null"], "format": "date-time" },
-          "text": { "type": "string", "description": "`GET …/recipe-scripts/{scriptId}`: the script as last run" }
+          "text": { "type": "string", "description": "`GET …/recipe-scripts/{scriptId}`: the script as last run" },
+          "diagrams": {
+            "type": "integer",
+            "description": "3.30.0, a live template only: how many diagrams it makes from the model as it is now (0 when the model no longer fits it)"
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "3.30.0, a live template only: false when the model no longer fits its script (its diagrams answer the errors)"
+          }
         }
       },
 

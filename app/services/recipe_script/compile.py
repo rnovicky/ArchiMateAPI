@@ -19,7 +19,16 @@ from app.models.organization import Organization
 from app.models.property_definition import PropertyDefinition
 from app.models.property_value import PropertyValue
 from app.services.recipe_script import links
-from app.services.recipe_script.syntax import Cursor, Problem, ScriptError, Statement, Token, parse, suggest
+from app.services.recipe_script.syntax import (
+    Cursor,
+    Problem,
+    ScriptError,
+    Statement,
+    Token,
+    parse,
+    suggest,
+    tokenize,
+)
 
 FOR_EACH_DEFAULT_MAX = 50
 FOR_EACH_LIMIT = 1000
@@ -245,13 +254,23 @@ def _in(c: Cursor, tok: Token) -> Cond:
     raise ScriptError("Expected 'in folder \"…\"' or 'in layer …'.", c.peek() or tok)
 
 
-def _selection(c: Cursor, start: Token, *, each: bool) -> Selection:
+def _starts_condition(tok: Optional[Token]) -> bool:
+    return tok is not None and (tok.kind == "prop" or tok.is_word("not", "name", "type")
+                                or (tok.kind == "punct" and tok.text == "("))
+
+
+def _selection(c: Cursor, start: Token, *, each: bool, bare: bool = False) -> Selection:
     sel = Selection(start)
-    if not c.accept("element", "elements"):
+    conds: list[Cond] = []
+    first = c.peek()
+    if bare and _starts_condition(first):
+        conds.append(_condition(c))  # 3.30.0: a search's selection may start with its condition ("where" implied)
+    elif bare and first is not None and first.is_word("where", "in"):
+        pass  # no types: any element
+    elif not c.accept("element", "elements"):
         sel.types = _element_types(c.next("An element type, or 'element'"))
         while c.accept_punct(","):
             sel.types += _element_types(c.next("An element type"))
-    conds: list[Cond] = []
     while not c.done():
         tok = c.peek()
         if tok.is_word("in"):
@@ -267,6 +286,22 @@ def _selection(c: Cursor, start: Token, *, each: bool) -> Selection:
             break
     if conds:
         sel.cond = conds[0] if len(conds) == 1 else Cond("and", conds)
+    return sel
+
+
+def parse_selection(text: str) -> Selection:
+    """
+    3.30.0: a selection on its own, as the search's `select` parameter gives it: what follows `for each`, without
+    `max`; it may also start with `where`, `in` or a condition, which select among all elements. Raises ScriptError.
+    """
+    tokens = tokenize(text, 1)
+    if not tokens:
+        raise ScriptError("The selection is empty.", line=1)
+    c = Cursor(Statement(tokens, 1))
+    sel = _selection(c, tokens[0], each=False, bare=True)
+    tok = c.peek()
+    if tok is not None:
+        raise ScriptError(f"Unexpected {tok.show()} here; a selection goes on with in folder, in layer or where.", tok)
     return sel
 
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.30.0 (2026-12-09)
+
+For the ArchiMate Browser 2.38.0.
+
+* **The search takes a selection** in the language of recipe scripts:
+  `GET /models/{id}/search?select=…` with what follows `for each`, e.g.
+  `BusinessService, ApplicationService in layer Business where @Owner =
+  "Sales" and not @Retired`. It may also start with `where`, `in` or a
+  condition (`@Owner and type = Node`), which select among all elements. It
+  fills the elements group, by name, paged as usual; `elementTypes` and
+  `layers` narrow it further. It does not go with `q`, `property` or
+  `properties`; a selection that cannot be read answers 422 with the column
+  and the problem, a misspelt type or property suggesting the right one.
+* **The list of recipe scripts counts a live template's diagrams:**
+  `diagrams` (how many it makes from the model now) and `ok` (false when the
+  model no longer fits it).
+
 ## 3.29.0 (2026-11-30)
 
 For the ArchiMate Browser 2.37.0 and the MCP server 1.18.1.
